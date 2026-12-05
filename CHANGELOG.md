@@ -5,6 +5,12 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.123.0] - 2026-12-05
+
+### Serve a staged CPU recipient
+
+- Exports a verified linear recipient to Compose and serves raw-text predictions from one loaded CPU model.
+
 ## [0.122.0] - 2026-12-05
 
 ### Plan with verified local weights
