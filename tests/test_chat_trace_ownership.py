@@ -1,8 +1,12 @@
 """Chat uses the existing secure client, scheduler and owned-close boundaries."""
 
 import asyncio
+from http.server import ThreadingHTTPServer
 import json
 import logging
+import ssl
+import threading
+from urllib.request import urlopen
 
 import pytest
 
@@ -13,6 +17,37 @@ from test_chat_trace_flows import ChatObservedBackend, conversations
 from test_plan_trace import saved as saved
 from test_ci_acceptance import load_script
 from test_secure_monitor import certs as certs
+
+
+@pytest.mark.parametrize("module", ["ci_secure_active", "ci_secure_monitor"])
+def test_tls_fixtures_bound_handshakes_in_request_workers(module, certs, monkeypatch):
+    fixture = load_script(module)
+    client = ssl.create_default_context(cafile=certs["ca"])
+    client.load_cert_chain(certs["client"], certs["client_key"])
+    wrap = ssl.SSLContext.wrap_socket
+    dispatch = ThreadingHTTPServer.process_request_thread
+    worker = threading.local()
+    server_handshakes = []
+
+    def dispatch_request(server, request, address):
+        worker.serving = True
+        return dispatch(server, request, address)
+
+    def observe(context, sock, *args, **kwargs):
+        if kwargs.get("server_side") and kwargs.get("do_handshake_on_connect", True):
+            server_handshakes.append((getattr(worker, "serving", False), sock.gettimeout()))
+        return wrap(context, sock, *args, **kwargs)
+
+    monkeypatch.setattr(ThreadingHTTPServer, "process_request_thread", dispatch_request)
+    monkeypatch.setattr(ssl.SSLContext, "wrap_socket", observe)
+    with fixture.server(certs, backend="vllm", mtls=True) as (url, calls):
+        with urlopen(url + "/v1/models", context=client, timeout=5) as response:
+            assert response.status == 200
+        assert calls[-1]["client_certificate"]
+    assert len(server_handshakes) == 1
+    in_worker, timeout = server_handshakes[0]
+    assert in_worker
+    assert timeout is not None and 0 < timeout <= 5
 
 
 @pytest.mark.asyncio

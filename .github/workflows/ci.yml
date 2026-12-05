@@ -88,6 +88,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv run --no-sync pytest tests/ -q --tb=short
+        env:
+          # Preserve a stalled test's thread stacks before the hosted job times out.
+          PYTEST_ADDOPTS: ${{ runner.os == 'Windows' && '-o faulthandler_timeout=120' || '' }}
       - name: Validate deployment exports with actual host parsers
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         env:

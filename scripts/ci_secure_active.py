@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 from pathlib import Path
 import ssl
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from chimeraforge.api import PlanArtifact
     from chimeraforge.monitor_connection import MonitorConnection
 
-from ci_secure_monitor import certificates
+from ci_secure_monitor import FixtureTLSServer, certificates
 
 MODEL = "ci/manual-active"
 OUTPUT_CAP = 4
@@ -190,9 +190,6 @@ def server(
             self.wfile.write(final)
             self.wfile.flush()
 
-    listener = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    listener.daemon_threads = False
-    listener.block_on_close = True
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     identity = "wrong_host" if wrong_host else "server"
@@ -200,7 +197,7 @@ def server(
     if mtls:
         context.verify_mode = ssl.CERT_REQUIRED
         context.load_verify_locations(cafile=paths["ca"])
-    listener.socket = context.wrap_socket(listener.socket, server_side=True)
+    listener = FixtureTLSServer(Handler, context)
     worker = threading.Thread(target=listener.serve_forever, kwargs={"poll_interval": 0.01})
     worker.start()
     try:
