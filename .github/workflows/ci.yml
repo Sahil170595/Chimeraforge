@@ -260,6 +260,20 @@ jobs:
           uv pip install --python .venv/bin/python --no-deps dist/*.whl
           .venv/bin/python -I scripts/ci_weightspace_compose.py
 
+      - name: Measure the installed CPU recipient across fresh and reused workers
+        run: |
+          .venv/bin/python examples/weightspace/build_recipient.py "$RUNNER_TEMP/profile-input"
+          .venv/bin/chimeraforge weightspace profile "$RUNNER_TEMP/profile-input/manifest.json" \
+            --text 'alpha beta' --cold-runs 3 --warm-calls 5 \
+            --event-log "$RUNNER_TEMP/recipient-events.jsonl" > "$RUNNER_TEMP/recipient-profile.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cpu-recipient-startup-profile
+          path: |
+            ${{ runner.temp }}/recipient-profile.json
+            ${{ runner.temp }}/recipient-events.jsonl
+          if-no-files-found: error
+
   properties-and-mutations:
     runs-on: ubuntu-latest
     timeout-minutes: 10

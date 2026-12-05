@@ -11,7 +11,10 @@ from .serving import export_recipient_compose, load_recipient, serve_recipient
 
 from .store import add_variant, restore_variant, store_inventory
 
+from .profile import profile_recipient
+
 __all__ = [
+    "profile_recipient",
     "add_variant",
     "restore_variant",
     "store_inventory",

@@ -144,6 +144,29 @@ def _store_result(operation, *args, **kwargs):
     typer.echo(json.dumps(result))
 
 
+@weightspace_app.command("profile")
+def profile(
+    manifest: Path,
+    text: str = typer.Option(...),
+    cold_runs: int = typer.Option(3),
+    warm_calls: int = typer.Option(3),
+    expected_sha256: str | None = typer.Option(None),
+    event_log: Path | None = typer.Option(None),
+) -> None:
+    """Measure staging, loading, cold and steady inference and process peak RSS."""
+    from chimeraforge.weightspace import profile_recipient
+
+    _store_result(
+        profile_recipient,
+        manifest,
+        text,
+        cold_runs=cold_runs,
+        warm_calls=warm_calls,
+        expected_sha256=expected_sha256,
+        event_log=event_log,
+    )
+
+
 @weightspace_app.command("store-add")
 def store_add(
     manifest: Path, store: Path, expected_sha256: str | None = typer.Option(None)
