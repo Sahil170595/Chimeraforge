@@ -5,19 +5,19 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.119.0] - Unreleased
+## [0.119.0] - 2026-12-05
 
 ### PEFT adapter admission
 
 - Check ordinary LoRA adapters against the declared immutable base, actual SafeTensors headers and every targeted linear layer.
 
-## [0.118.0] - Unreleased
+## [0.118.0] - 2026-12-05
 
 ### Weight-space footprint estimates
 
 - Estimate cold and cached transfer bytes, local storage, decoded weights, auxiliary residency and staging from a verified manifest.
 
-## [0.117.0] - Unreleased
+## [0.117.0] - 2026-12-05
 
 ### Offline weight-space verification
 
