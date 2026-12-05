@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +18,12 @@ from safetensors.numpy import load_file, save_file
 from chimeraforge.weightspace import profile_recipient, verify_bundle, verify_recipient
 
 
+MIB = 1024 * 1024
+RECIPIENT_OVERHEAD_BYTES = 128 * MIB
+DENSE_OVERHEAD_BYTES = 512 * MIB
+DENSE_COLUMNS = 20 * MIB
+
+
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -27,24 +34,29 @@ def write(path, record):
 
 
 def dense_worker(directory):
-    # The dense classifier accepts raw words with a 2048-column count-vector transform.
+    # The dense classifier uses a count vector as wide as its materialized weights.
     started = perf_counter_ns()
     with tempfile.TemporaryDirectory() as scratch:
         decoded = Path(scratch) / "weights.safetensors"
-        decoded.write_bytes(gzip.decompress((directory / "payload.gz").read_bytes()))
+        with gzip.open(directory / "payload.gz", "rb") as source, decoded.open("wb") as output:
+            shutil.copyfileobj(source, output, length=MIB)
         staged = perf_counter_ns()
         weights = load_file(decoded)["weight"]
         loaded = perf_counter_ns()
-        features = np.zeros(2048, dtype="<f4")
+        features = np.zeros(weights.shape[1], dtype="<f4")
         features[0] = 1  # input is the word "alpha"
         label = int(np.argmax(weights @ features))
         inferred = perf_counter_ns()
+        from chimeraforge.weightspace._profile_worker import _peak_rss
+
+        peak, _ = _peak_rss()
     return {
         "stage_ns": staged - started,
         "load_ns": loaded - staged,
         "first_inference_ns": inferred - loaded,
         "finished_ns": inferred,
         "class_index": label,
+        "peak_rss_bytes": peak,
     }
 
 
@@ -60,6 +72,8 @@ def exercise(directory):
     )
     recipient = source / "manifest.json"
     profile = profile_recipient(recipient, "alpha", cold_runs=2, warm_calls=2)
+    tight_capacity = RECIPIENT_OVERHEAD_BYTES + 512
+    assert max(s["peak_rss_bytes"] for s in profile["samples"]) <= RECIPIENT_OVERHEAD_BYTES + 24
     dataset = [("alpha", 0), ("alpha alpha", 1)]
     task = {
         "id": "two-class",
@@ -83,18 +97,17 @@ def exercise(directory):
         "manifest": str(recipient),
         "profile": write(directory / "small-profile.json", profile),
         "quality": write(directory / "small-quality.json", quality),
-        "overhead_bound_bytes": 64,
+        "overhead_bound_bytes": RECIPIENT_OVERHEAD_BYTES,
     }
 
-    array = np.zeros((2, 2048), dtype="<f4")
+    array = np.zeros((2, DENSE_COLUMNS), dtype="<f4")
     decoded = directory / "dense.safetensors"
     save_file({"weight": array}, str(decoded))
-    payload = gzip.compress(decoded.read_bytes(), mtime=0)
-    assert len(payload) < 512 < array.nbytes
-    (directory / "payload.gz").write_bytes(payload)
-    tensors = [
-        {"name": "weight", "dtype": "F32", "shape": [2, 2048], "sha256": sha(array.tobytes())}
-    ]
+    with decoded.open("rb") as source, gzip.open(directory / "payload.gz", "wb") as output:
+        shutil.copyfileobj(source, output, length=MIB)
+    payload = (directory / "payload.gz").read_bytes()
+    assert len(payload) < tight_capacity < array.nbytes
+    tensors = [{"name": "weight", "dtype": "F32", "shape": list(array.shape), "sha256": sha(array)}]
     identity = sha(json.dumps(tensors, sort_keys=True, separators=(",", ":")).encode())
     dense_manifest = write(
         directory / "dense.json",
@@ -121,18 +134,22 @@ def exercise(directory):
     )
     sample["cold_elapsed_ns"] = sample.pop("finished_ns") - start
     assert sample.pop("class_index") == 0
+    assert sample["peak_rss_bytes"] <= array.nbytes + DENSE_OVERHEAD_BYTES
+    assert DENSE_COLUMNS * array.itemsize <= DENSE_OVERHEAD_BYTES
     dense_profile = {k: profile[k] for k in ("runtime", "runtime_sha256", "clock", "input_sha256")}
+    with decoded.open("rb") as stream:
+        materialized_sha = hashlib.file_digest(stream, "sha256").hexdigest()
     dense_profile.update(
         schema="weightspace-materialized-profile/v1",
         manifest_sha256=verified.manifest_sha256,
         target_sha256=identity,
-        materialized_sha256=sha(decoded.read_bytes()),
+        materialized_sha256=materialized_sha,
         samples=[sample],
     )
     weights = load_file(decoded)["weight"]
     dense_correct = 0
     for text, label in dataset:
-        vector = np.zeros(2048, dtype="<f4")
+        vector = np.zeros(weights.shape[1], dtype="<f4")
         vector[0] = text.split().count("alpha")
         dense_correct += int(np.argmax(weights @ vector)) == label
     dense_quality = {
@@ -145,7 +162,7 @@ def exercise(directory):
         "id": "dense",
         "manifest": dense_manifest,
         "materialized": str(decoded),
-        "overhead_bound_bytes": 64,
+        "overhead_bound_bytes": DENSE_OVERHEAD_BYTES,
         "profile": write(directory / "dense-profile.json", dense_profile),
         "quality": write(directory / "dense-quality.json", dense_quality),
     }
@@ -159,7 +176,7 @@ def exercise(directory):
     spec = {
         "schema": "weightspace-rank/v1",
         "candidates": candidates,
-        "capacity_bytes": 512,
+        "capacity_bytes": tight_capacity,
         "quality_threshold": 0.5,
         "runtime_sha256": profile["runtime_sha256"],
         "input_sha256": profile["input_sha256"],
@@ -183,9 +200,21 @@ def exercise(directory):
         "other-task": ["task_mismatch"],
         "recipient": [],
     }, reasons
-    spec["capacity_bytes"] = array.nbytes + 64
+    spec["capacity_bytes"] = array.nbytes + DENSE_OVERHEAD_BYTES
     write(Path(path), spec)
     assert rank()["ranked"] == ["recipient", "dense"]
+    print(
+        json.dumps(
+            {
+                "tight_capacity_bytes": tight_capacity,
+                "dense_transfer_bytes": len(payload),
+                "dense_weight_bytes": array.nbytes,
+                "dense_peak_rss_bytes": sample["peak_rss_bytes"],
+                "recipient_peak_rss_bytes": max(s["peak_rss_bytes"] for s in profile["samples"]),
+                "winner": result["winner"],
+            }
+        )
+    )
 
 
 if __name__ == "__main__":
