@@ -86,7 +86,7 @@ pip install "chimeraforge[refit]"     # + coefficient refitting (numpy, scipy)
 pip install "chimeraforge[all]"       # everything
 ```
 
-Python 3.11+ (since 0.82.0; the patched filelock dependency requires it). The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
+ChimeraForge 0.82.0 and later require Python 3.11+. The current `eval` and `dev` extras require `filelock>=4.3.0,<5`. The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
 
 **Release scope.** Chimeraforge 0.118.0 estimates storage, transfer and serving footprints from a verified weight-space bundle.
 
