@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
 from pathlib import Path
+import socket
 import ssl
 import threading
 from typing import Any
@@ -19,6 +20,27 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 FIXTURE_JOIN_SECONDS = 5
+FIXTURE_SOCKET_TIMEOUT_SECONDS = 5.0
+
+
+class FixtureTLSServer(ThreadingHTTPServer):
+    """Own local TLS workers and bound their handshake and HTTP reads."""
+
+    daemon_threads = False
+    block_on_close = True
+
+    def __init__(self, handler: type[BaseHTTPRequestHandler], context: ssl.SSLContext):
+        self.context = context
+        super().__init__(("127.0.0.1", 0), handler)
+
+    def finish_request(
+        self, request: socket.socket | tuple[bytes, socket.socket], client_address: tuple[str, int]
+    ) -> None:
+        # The listener must remain available to serve_forever's shutdown check.
+        assert isinstance(request, socket.socket), "HTTP fixtures accept TCP connections"
+        request.settimeout(FIXTURE_SOCKET_TIMEOUT_SECONDS)
+        with self.context.wrap_socket(request, server_side=True) as connection:
+            super().finish_request(connection, client_address)
 
 
 @contextmanager
@@ -592,9 +614,6 @@ def server(
         def log_message(self, format: str, *args: Any) -> None:
             return
 
-    listener = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    listener.daemon_threads = False
-    listener.block_on_close = True
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     identity = "wrong_host" if wrong_host else "server"
@@ -602,7 +621,7 @@ def server(
     if mtls:
         context.verify_mode = ssl.CERT_REQUIRED
         context.load_verify_locations(cafile=paths["ca"])
-    listener.socket = context.wrap_socket(listener.socket, server_side=True)
+    listener = FixtureTLSServer(Handler, context)
     worker = threading.Thread(target=listener.serve_forever, kwargs={"poll_interval": 0.01})
     worker.start()
     try:
