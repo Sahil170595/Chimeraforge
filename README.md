@@ -88,10 +88,10 @@ pip install "chimeraforge[all]"       # everything
 
 ChimeraForge 0.82.0 and later require Python 3.11+. The current `eval` and `dev` extras require `filelock>=4.3.0,<5`. The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
 
-**Release scope.** Chimeraforge 0.125.0 profiles actual CPU recipient startup, repeated inference and peak worker memory with digest-bound samples and runtime identity.
+**Release scope.** Chimeraforge 0.126.0 ranks verified recipient and materialized checkpoint candidates under explicit memory, startup and task-quality constraints.
 
 ```bash
-pip install "chimeraforge[mcp]==0.125.0"
+pip install "chimeraforge[mcp]==0.126.0"
 ```
 
 **Inventory arithmetic (since 0.77.0):** `inventory-check` and async `api.check_inventory` check all original ordered GPU selectors and reported-free memory against a saved per-GPU batch-one baseline. Every result keeps `deployment_ready: null`; MIG status and UUIDs do not establish physical independence, allocation or runtime fit. See the [complete inventory contract](docs/inventory-check.md).
@@ -731,7 +731,7 @@ for an explicit finite run. Its receipt qualifies the captured original-populati
 observation after cleanup; default clean exit remains a lifecycle result.
 
 Chimeraforge 0.92.0 adds a loopback service with one sequential native window
-per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.125.0"`.
+per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.126.0"`.
 Since 0.99.0, the same loopback listener adds GET/HEAD `/readyz`
 for cache freshness, separately from native fleet qualification. See
 [readiness responses](docs/fleet-exporter.md#cache-readiness).
@@ -911,7 +911,7 @@ inputs or be written into quarantine; their endpoint URLs omit credentials/query
 
 #### Signed v2 contributions and private replay (since 0.65.0)
 
-Install the optional signing extra: `pip install "chimeraforge[sign]==0.125.0"`.
+Install the optional signing extra: `pip install "chimeraforge[sign]==0.126.0"`.
 Use a current saved PlanBenchmark receipt and your Ed25519 key files:
 
 ```bash

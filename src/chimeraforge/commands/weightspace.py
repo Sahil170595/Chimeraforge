@@ -144,6 +144,14 @@ def _store_result(operation, *args, **kwargs):
     typer.echo(json.dumps(result))
 
 
+@weightspace_app.command("rank")
+def rank(spec: Path) -> None:
+    """Rank verified variants against explicit memory, startup and task constraints."""
+    from chimeraforge.weightspace import rank_variants
+
+    _store_result(rank_variants, spec)
+
+
 @weightspace_app.command("profile")
 def profile(
     manifest: Path,

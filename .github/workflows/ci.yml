@@ -259,6 +259,7 @@ jobs:
           uv sync --locked --extra mcp --extra weightspace --no-install-project
           uv pip install --python .venv/bin/python --no-deps dist/*.whl
           .venv/bin/python -I scripts/ci_weightspace_compose.py
+          .venv/bin/python -I scripts/ci_weightspace_rank.py
 
       - name: Measure the installed CPU recipient across fresh and reused workers
         run: |
