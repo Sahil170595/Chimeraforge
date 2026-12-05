@@ -251,6 +251,12 @@ jobs:
           version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           uv run --no-sync python scripts/probe_mcp_stdio.py --expect-version "$version" -- docker run --rm -i chimeraforge:ci
 
+      - name: Serve predictions from the exported Compose deployment and reject a changed mount
+        run: |
+          uv sync --locked --extra mcp --extra weightspace --no-install-project
+          uv pip install --python .venv/bin/python --no-deps dist/*.whl
+          .venv/bin/python -I scripts/ci_weightspace_compose.py
+
   properties-and-mutations:
     runs-on: ubuntu-latest
     timeout-minutes: 10
