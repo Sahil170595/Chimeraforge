@@ -77,3 +77,9 @@ Run `chimeraforge plan --weight-manifest manifest.json --materialized decoded.sa
 ## Serve a staged CPU recipient
 
 Install `chimeraforge[weightspace]`. Run `chimeraforge weightspace export-compose bundle/manifest.json deployment --image myrepo/recipient:0.123.0 --port 8080` with an image containing this wheel and the weightspace extra. Run `docker compose -f deployment/compose.yaml up`, then POST `{"text":"alpha beta"}` to `http://127.0.0.1:8080/predict`. `GET /health` reports the verified generation digest. Startup verifies the immutable read-only mount before listening. The CPU service does not require a GPU or a network fetch for model weights.
+
+## Share verified components across variants
+
+`chimeraforge weightspace store-add MANIFEST STORE.sqlite` verifies a deployable closure and reports its cold and additional transfer bytes. Concurrent imports serialize at commit and each content SHA is stored once. `store-inventory STORE.sqlite` rehashes stored bytes and reports per-variant totals and reference counts. These totals exclude SQLite metadata and build-only donor files.
+
+`store-restore STORE.sqlite MANIFEST_SHA NEW_DIRECTORY` restores one closure without the original source. When every file is deployable the restored manifest retains its exact original bytes and SHA. Removing build-only entries produces a new closure SHA. The CLI reports both identities. Python exposes `add_variant(store, manifest)`, `store_inventory(store)` and `restore_variant(store, manifest_sha256, destination)`.
