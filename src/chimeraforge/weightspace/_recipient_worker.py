@@ -13,10 +13,14 @@ class LoadedRecipient:
 
     def __init__(self, request: dict):
         import numpy as np
+        from safetensors import SafetensorError
         from safetensors.numpy import load_file
 
         transform, labels = request["transform"], request["labels"]
-        weights = load_file(Path(request["weights"]))
+        try:
+            weights = load_file(Path(request["weights"]))
+        except SafetensorError as exc:
+            raise ValueError("invalid recipient SafeTensors file") from exc
         if set(weights) != {"weight", "bias"}:
             raise ValueError("recipient requires exactly weight and bias")
         matrix, bias = weights["weight"], weights["bias"]

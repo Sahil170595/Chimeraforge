@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 import pytest
@@ -22,3 +23,17 @@ def test_export_pins_generation_and_runs_same_model(tmp_path, monkeypatch):
         load_recipient(staged, expected_sha256="0" * 64)
     with pytest.raises(ManifestError):
         export_recipient_compose(source, destination, image="chimeraforge:ci")
+
+
+def test_malformed_safetensors_returns_domain_error(tmp_path, monkeypatch):
+    manifest = recipient(tmp_path / "source", monkeypatch)
+    data = json.loads(manifest.read_bytes())
+    member = next(f for f in data["files"] if f["role"] == "recipient")
+    content = b"unrecognized tensor file"
+    (manifest.parent / member["path"]).write_bytes(content)
+    member.update(size_bytes=len(content), sha256=hashlib.sha256(content).hexdigest())
+    manifest.write_text(json.dumps(data))
+    destination = tmp_path / "deploy"
+    with pytest.raises(ManifestError, match="invalid recipient SafeTensors"):
+        export_recipient_compose(manifest, destination, image="chimeraforge:ci")
+    assert not destination.exists()
