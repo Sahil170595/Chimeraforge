@@ -24,6 +24,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        with:
+          # Resolve dependency stubs for the same interpreter as tool.mypy.python_version.
+          python-version: "3.11"
       - run: uv run --no-sync ruff check src/chimeraforge scripts/ci_*.py scripts/check_coverage.py tests/test_ci_*.py tests/test_secure_active*.py tests/test_transport_logging.py tests/test_fleet_monitor_receipt.py tests/test_fleet_monitor_gate.py tests/test_fleet_trace_campaign.py tests/test_fleet_trace_campaign_gate.py tests/test_kubernetes_inspection.py tests/test_kubernetes_inspection_intent.py tests/test_kubernetes_inspection_process.py tests/test_trace_report.py tests/test_planner_properties.py tests/test_inventory_selected_batch.py tests/test_serving_declaration.py tests/test_chat*.py tests/test_campaign_report.py tests/test_fleet_exporter*.py tests/test_trace_envelope_output.py tests/test_inventory_output.py tests/test_serving_systemd.py tests/test_plan_study.py tests/test_plan_study_feasibility.py
       - run: uv run --no-sync ruff format --check src/chimeraforge scripts/ci_*.py scripts/check_coverage.py tests/test_ci_*.py tests/test_secure_active*.py tests/test_transport_logging.py tests/test_fleet_monitor_receipt.py tests/test_fleet_monitor_gate.py tests/test_fleet_trace_campaign.py tests/test_fleet_trace_campaign_gate.py tests/test_kubernetes_inspection.py tests/test_kubernetes_inspection_intent.py tests/test_kubernetes_inspection_process.py tests/test_trace_report.py tests/test_planner_properties.py tests/test_inventory_selected_batch.py tests/test_serving_declaration.py tests/test_chat*.py tests/test_campaign_report.py tests/test_fleet_exporter*.py tests/test_trace_envelope_output.py tests/test_inventory_output.py tests/test_serving_systemd.py tests/test_plan_study.py tests/test_plan_study_feasibility.py
       - run: uv run --no-sync mypy
@@ -234,7 +237,7 @@ jobs:
           sync: "false"
       - name: Export hash-locked container dependencies
         run: |
-          uv export --locked --extra mcp --extra bench --no-emit-project --output-file requirements-candidate.txt > /dev/null
+          uv export --locked --extra mcp --extra bench --extra weightspace --no-emit-project --output-file requirements-candidate.txt > /dev/null
           uv sync --locked --extra mcp --no-install-project
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -250,6 +253,12 @@ jobs:
         run: |
           version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           uv run --no-sync python scripts/probe_mcp_stdio.py --expect-version "$version" -- docker run --rm -i chimeraforge:ci
+
+      - name: Serve predictions from the exported Compose deployment and reject a changed mount
+        run: |
+          uv sync --locked --extra mcp --extra weightspace --no-install-project
+          uv pip install --python .venv/bin/python --no-deps dist/*.whl
+          .venv/bin/python -I scripts/ci_weightspace_compose.py
 
   properties-and-mutations:
     runs-on: ubuntu-latest
@@ -288,6 +297,17 @@ jobs:
         run: |
           version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/ci_cpu_serving.py --expect-version "$version" --checkout "$GITHUB_WORKSPACE"
+
+      - name: Plan the published Quantfit 0.76.0 producer's materialized checkpoints
+        run: |
+          producer="$RUNNER_TEMP/quantfit-producer/bin/python"
+          uv venv --python 3.12 "$RUNNER_TEMP/quantfit-producer"
+          uv pip install --python "$producer" numpy==2.4.6 safetensors==0.8.0
+          uv pip install --python "$producer" --no-deps 'quantfit @ https://files.pythonhosted.org/packages/b9/81/3ce8ceee40adb367e84b89e9a173e654cb8bc73b8445275abfb069765076/quantfit-0.76.0-py3-none-any.whl#sha256=532cb19738cfcb864173b664c23c7104b628017d9d5f6d893689fd75a87e1674'
+          "$producer" -I scripts/ci_weightspace_plan.py produce "$RUNNER_TEMP/local-weights"
+          "$RUNNER_TEMP/chimeraforge-candidate/bin/python" -I scripts/ci_weightspace_plan.py consume "$RUNNER_TEMP/local-weights"
+          "$producer" -I scripts/ci_weightspace_store.py produce "$RUNNER_TEMP/shared-weights"
+          "$RUNNER_TEMP/chimeraforge-candidate/bin/python" -I scripts/ci_weightspace_store.py consume "$RUNNER_TEMP/shared-weights"
 
       - name: Admit and reload a real local PEFT adapter on CPU
         env:
