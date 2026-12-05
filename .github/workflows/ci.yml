@@ -24,6 +24,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
+        with:
+          # Resolve dependency stubs for the same interpreter as tool.mypy.python_version.
+          python-version: "3.11"
       - run: uv run --no-sync ruff check src/chimeraforge scripts/ci_*.py scripts/check_coverage.py tests/test_ci_*.py tests/test_secure_active*.py tests/test_transport_logging.py tests/test_fleet_monitor_receipt.py tests/test_fleet_monitor_gate.py tests/test_fleet_trace_campaign.py tests/test_fleet_trace_campaign_gate.py tests/test_kubernetes_inspection.py tests/test_kubernetes_inspection_intent.py tests/test_kubernetes_inspection_process.py tests/test_trace_report.py tests/test_planner_properties.py tests/test_inventory_selected_batch.py tests/test_serving_declaration.py tests/test_chat*.py tests/test_campaign_report.py tests/test_fleet_exporter*.py tests/test_trace_envelope_output.py tests/test_inventory_output.py tests/test_serving_systemd.py tests/test_plan_study.py tests/test_plan_study_feasibility.py
       - run: uv run --no-sync ruff format --check src/chimeraforge scripts/ci_*.py scripts/check_coverage.py tests/test_ci_*.py tests/test_secure_active*.py tests/test_transport_logging.py tests/test_fleet_monitor_receipt.py tests/test_fleet_monitor_gate.py tests/test_fleet_trace_campaign.py tests/test_fleet_trace_campaign_gate.py tests/test_kubernetes_inspection.py tests/test_kubernetes_inspection_intent.py tests/test_kubernetes_inspection_process.py tests/test_trace_report.py tests/test_planner_properties.py tests/test_inventory_selected_batch.py tests/test_serving_declaration.py tests/test_chat*.py tests/test_campaign_report.py tests/test_fleet_exporter*.py tests/test_trace_envelope_output.py tests/test_inventory_output.py tests/test_serving_systemd.py tests/test_plan_study.py tests/test_plan_study_feasibility.py
       - run: uv run --no-sync mypy
