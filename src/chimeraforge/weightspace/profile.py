@@ -102,6 +102,7 @@ def profile_recipient(
     )
     return {
         "schema": "weightspace-recipient-profile/v1",
+        "input_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         **metadata,
         "runtime_sha256": runtime_digest(metadata["runtime"]),
         "clock": "perf_counter_ns",

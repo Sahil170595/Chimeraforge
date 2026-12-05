@@ -1,5 +1,6 @@
 """Observe real worker lifetimes and separately trace the actual function calls."""
 
+import hashlib
 import json
 import sys
 import time
@@ -15,6 +16,7 @@ def test_fresh_workers_and_phase_trace(tmp_path, monkeypatch):
     manifest = recipient(tmp_path / "src", monkeypatch)
     log = tmp_path / "events.jsonl"
     result = profile_recipient(manifest, "alpha beta", cold_runs=2, warm_calls=2, event_log=log)
+    assert result["input_sha256"] == hashlib.sha256(b"alpha beta").hexdigest()
     samples = result["samples"]
     assert len({s["worker_pid"] for s in samples}) == 2
     rows = [json.loads(line) for line in log.read_text().splitlines()]
