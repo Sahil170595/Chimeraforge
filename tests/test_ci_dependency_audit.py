@@ -210,7 +210,8 @@ def test_supported_python_domain_uses_patched_filelock():
         ]
         pins = [value for value in requirements if value.name == "filelock"]
         assert len(pins) == 1 and pins[0].marker is None
-        assert "4.2.0" not in pins[0].specifier and "4.2.1" in pins[0].specifier
+        assert "4.2.1" not in pins[0].specifier and "4.2.4" not in pins[0].specifier
+        assert "4.3.0" in pins[0].specifier
         assert "5.0.0" not in pins[0].specifier
     assert project["tool"]["mypy"]["python_version"] == "3.11"
     assert project["tool"]["ruff"]["target-version"] == "py311"
