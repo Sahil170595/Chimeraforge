@@ -33,8 +33,11 @@ class FixtureTLSServer(ThreadingHTTPServer):
         self.context = context
         super().__init__(("127.0.0.1", 0), handler)
 
-    def finish_request(self, request: socket.socket, client_address: tuple[str, int]) -> None:
+    def finish_request(
+        self, request: socket.socket | tuple[bytes, socket.socket], client_address: tuple[str, int]
+    ) -> None:
         # The listener must remain available to serve_forever's shutdown check.
+        assert isinstance(request, socket.socket), "HTTP fixtures accept TCP connections"
         request.settimeout(FIXTURE_SOCKET_TIMEOUT_SECONDS)
         with self.context.wrap_socket(request, server_side=True) as connection:
             super().finish_request(connection, client_address)
