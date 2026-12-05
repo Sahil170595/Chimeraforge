@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Plan with verified local weights
 
 - Checks materialized tensor bytes and admits a fixed local target against a memory budget.
+- On Windows, staging waits briefly for readers of `current.json` to finish before replacing it atomically. A persistent lock leaves the prior generation selected.
 
 ## [0.121.0] - 2026-12-05
 
