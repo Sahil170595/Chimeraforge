@@ -13,7 +13,10 @@ from .store import add_variant, restore_variant, store_inventory
 
 from .profile import profile_recipient
 
+from .ranking import rank_variants
+
 __all__ = [
+    "rank_variants",
     "profile_recipient",
     "add_variant",
     "restore_variant",
