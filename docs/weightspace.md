@@ -83,3 +83,9 @@ Install `chimeraforge[weightspace]`. Run `chimeraforge weightspace export-compos
 `chimeraforge weightspace store-add MANIFEST STORE.sqlite` verifies a deployable closure and reports its cold and additional transfer bytes. Concurrent imports serialize at commit and each content SHA is stored once. `store-inventory STORE.sqlite` rehashes stored bytes and reports per-variant totals and reference counts. These totals exclude SQLite metadata and build-only donor files.
 
 `store-restore STORE.sqlite MANIFEST_SHA NEW_DIRECTORY` restores one closure without the original source. When every file is deployable the restored manifest retains its exact original bytes and SHA. Removing build-only entries produces a new closure SHA. The CLI reports both identities. Python exposes `add_variant(store, manifest)`, `store_inventory(store)` and `restore_variant(store, manifest_sha256, destination)`.
+
+## Measure recipient startup and steady inference
+
+`chimeraforge weightspace profile MANIFEST --text "alpha beta" --cold-runs 3 --warm-calls 5 --event-log events.jsonl` emits raw samples and observed distributions. The SDK is `profile_recipient(manifest, text, *, cold_runs=3, warm_calls=3, expected_sha256=None, event_log=None)`. Each fresh worker stages into a new directory, verifies and loads the model, then runs one first prediction and repeated warm predictions in that same process.
+
+`cold_elapsed_ns` begins before launching the worker and ends when its first prediction returns. Nanosecond measurements use a monotonic clock. Memory is lifetime peak working set on Windows and `getrusage` peak RSS on Linux/macOS, normalized to bytes. The event log records each phase's worker PID and monotonic start and end. Results include the source, staged and target digests, runtime fingerprint, raw observations, median and nearest-rank p95. Fresh processes can still benefit from the OS file cache.
