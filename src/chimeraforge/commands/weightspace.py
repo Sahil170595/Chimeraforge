@@ -129,6 +129,44 @@ def admit_adapter(
     typer.echo(json.dumps(result.to_dict()))
 
 
+@weightspace_app.command("export-compose")
+def export_compose(
+    manifest: Path,
+    destination: Path,
+    image: str = typer.Option(...),
+    port: int = typer.Option(8080),
+    expected_sha256: str | None = typer.Option(None),
+) -> None:
+    """Export the pinned CPU recipient as a runnable Compose service."""
+    from chimeraforge.weightspace import export_recipient_compose
+
+    try:
+        result = export_recipient_compose(
+            manifest, destination, image=image, port=port, expected_sha256=expected_sha256
+        )
+    except ManifestError as exc:
+        typer.echo(json.dumps({"error": str(exc)}))
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result))
+
+
+@weightspace_app.command()
+def serve(
+    manifest: Path,
+    expected_sha256: str = typer.Option(...),
+    host: str = typer.Option("127.0.0.1"),
+    port: int = typer.Option(8080),
+) -> None:
+    """Load one staged generation, then serve CPU predictions over HTTP."""
+    from chimeraforge.weightspace import serve_recipient
+
+    try:
+        serve_recipient(manifest, expected_sha256=expected_sha256, host=host, port=port)
+    except ManifestError as exc:
+        typer.echo(json.dumps({"error": str(exc)}))
+        raise typer.Exit(1) from exc
+
+
 @weightspace_app.command()
 def stage(
     manifest: Path,

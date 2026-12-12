@@ -20,7 +20,7 @@ CMD ["mcp"]
 
 FROM base AS published
 ARG CHIMERAFORGE_VERSION=""
-RUN pip install "chimeraforge[mcp]${CHIMERAFORGE_VERSION:+==${CHIMERAFORGE_VERSION}}"
+RUN pip install "chimeraforge[mcp,weightspace]${CHIMERAFORGE_VERSION:+==${CHIMERAFORGE_VERSION}}"
 USER chimera
 WORKDIR /home/chimera
 RUN python -c "from chimeraforge.mcp_server import build_server; build_server()"

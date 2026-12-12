@@ -43,6 +43,44 @@ def _strings(values: object, field: str) -> list[str]:
     return values
 
 
+def _request(directory: Path, expected_sha256: str) -> tuple[dict, str, int]:
+    bundle = verify_bundle(directory / "manifest.json", expected_sha256=expected_sha256)
+    if (
+        bundle.codec["id"] != "linear-recipient-v1"
+        or not bundle.codec["exact"]
+        or bundle.codec["parameters"]
+    ):
+        raise ManifestError("unsupported recipient codec or parameters")
+    roles = {f.role: f for f in bundle.files}
+    if set(roles) != {"recipient", "transform", "labels"} or len(roles) != len(bundle.files):
+        raise ManifestError("recipient closure requires exactly weights, transform and labels")
+    for role, identity in (("transform", "transform"), ("labels", "classes")):
+        if bundle.identities.get(identity) != roles[role].sha256:
+            raise ManifestError(f"recipient {role} identity mismatch")
+    tensors = [t.to_dict() for t in sorted(bundle.tensors, key=lambda t: t.name)]
+    identity = hashlib.sha256(
+        json.dumps(tensors, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    ).hexdigest()
+    if bundle.identities["target"] != identity or bundle.identities.get("recipient") != identity:
+        raise ManifestError("recipient logical identity mismatch")
+    transform = _object(_load_json((directory / roles["transform"].path).read_bytes()), "transform")
+    labels = _object(_load_json((directory / roles["labels"].path).read_bytes()), "labels")
+    if transform.get("schema") != "word-count-v1" or type(transform.get("lowercase")) is not bool:
+        raise ManifestError("unsupported recipient feature transform")
+    vocabulary = _strings(transform.get("vocabulary"), "vocabulary")
+    if any(w.split() != [w] or (transform["lowercase"] and w.lower() != w) for w in vocabulary):
+        raise ManifestError("vocabulary tokens must be reachable after the declared transform")
+    if labels.get("schema") != "ordered-labels-v1":
+        raise ManifestError("unsupported ordered labels")
+    request = {
+        "weights": str((directory / roles["recipient"].path).absolute()),
+        "transform": transform,
+        "labels": _strings(labels.get("labels"), "labels"),
+        "tensors": tensors,
+    }
+    return request, identity, sum(f.size_bytes for f in bundle.files)
+
+
 def verify_recipient(
     manifest: str | Path,
     text: str,
@@ -58,49 +96,8 @@ def verify_recipient(
             manifest, Path(scratch) / "stage", root, expected_sha256=expected_sha256
         )
         directory = Path(staged.directory)
-        bundle = verify_bundle(directory / "manifest.json", expected_sha256=staged.manifest_sha256)
-        if (
-            bundle.codec["id"] != "linear-recipient-v1"
-            or not bundle.codec["exact"]
-            or bundle.codec["parameters"]
-        ):
-            raise ManifestError("unsupported recipient codec or parameters")
-        roles = {f.role: f for f in bundle.files}
-        if set(roles) != {"recipient", "transform", "labels"} or len(roles) != len(bundle.files):
-            raise ManifestError("recipient closure requires exactly weights, transform and labels")
-        for role, identity in (("transform", "transform"), ("labels", "classes")):
-            if bundle.identities.get(identity) != roles[role].sha256:
-                raise ManifestError(f"recipient {role} identity mismatch")
-        tensors = [t.to_dict() for t in sorted(bundle.tensors, key=lambda t: t.name)]
-        identity = hashlib.sha256(
-            json.dumps(tensors, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
-        ).hexdigest()
-        if (
-            bundle.identities["target"] != identity
-            or bundle.identities.get("recipient") != identity
-        ):
-            raise ManifestError("recipient logical identity mismatch")
-        transform = _object(
-            _load_json((directory / roles["transform"].path).read_bytes()), "transform"
-        )
-        labels = _object(_load_json((directory / roles["labels"].path).read_bytes()), "labels")
-        if (
-            transform.get("schema") != "word-count-v1"
-            or type(transform.get("lowercase")) is not bool
-        ):
-            raise ManifestError("unsupported recipient feature transform")
-        vocabulary = _strings(transform.get("vocabulary"), "vocabulary")
-        if any(w.split() != [w] or (transform["lowercase"] and w.lower() != w) for w in vocabulary):
-            raise ManifestError("vocabulary tokens must be reachable after the declared transform")
-        if labels.get("schema") != "ordered-labels-v1":
-            raise ManifestError("unsupported ordered labels")
-        request = {
-            "weights": roles["recipient"].path,
-            "text": text,
-            "transform": transform,
-            "labels": _strings(labels.get("labels"), "labels"),
-            "tensors": tensors,
-        }
+        request, identity, size = _request(directory, staged.manifest_sha256)
+        request["text"] = text
         try:
             worker = subprocess.run(
                 [sys.executable, "-I", str(Path(__file__).with_name("_recipient_worker.py"))],
@@ -123,6 +120,6 @@ def verify_recipient(
             observed["class_index"],
             observed["label"],
             tuple(observed["logits"]),
-            sum(f.size_bytes for f in bundle.files),
+            size,
             observed["worker_rss_bytes"],
         )

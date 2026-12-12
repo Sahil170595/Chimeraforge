@@ -73,3 +73,7 @@ The supported codec is `linear-recipient-v1` with `exact: true` and empty parame
 ## Plan with verified local weights
 
 Run `chimeraforge plan --weight-manifest manifest.json --materialized decoded.safetensors --capacity-bytes 1048576 --save plan.json`. A standalone recipient already names its materialized file. The plan checks every tensor shape, dtype and content digest and counts the actual payload, excluding the SafeTensors header. It reports `exceeds` when known allocations exceed capacity, `fits` when an upper bound fits, and `indeterminate` otherwise. `--overhead-bound-bytes` supplies an operator bound on all non-weight resident allocations. The fixed-target mode accepts one physical representation and makes no language-model performance prediction. Replay after relocating the inputs with `chimeraforge weightspace replay-plan plan.json manifest.json --materialized decoded.safetensors`. Ordinary saved optimizer plans keep their existing format.
+
+## Serve a staged CPU recipient
+
+Install `chimeraforge[weightspace]`. Run `chimeraforge weightspace export-compose bundle/manifest.json deployment --image myrepo/recipient:0.123.0 --port 8080` with an image containing this wheel and the weightspace extra. Run `docker compose -f deployment/compose.yaml up`, then POST `{"text":"alpha beta"}` to `http://127.0.0.1:8080/predict`. `GET /health` reports the verified generation digest. Startup verifies the immutable read-only mount before listening. The CPU service does not require a GPU or a network fetch for model weights.
