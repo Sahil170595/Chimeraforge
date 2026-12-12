@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import stat
 import tempfile
+import time
 
 from .manifest import (
     CHUNK_BYTES,
@@ -26,6 +27,10 @@ from .manifest import (
 POINTER = "current.json"
 GENERATIONS = "generations"
 STAGE_SCHEMA = "weightspace-stage/v1"
+# Allow short-lived Windows readers to close without hiding a persistent permission error.
+POINTER_RETRY_SECONDS = 2.0
+POINTER_RETRY_INTERVAL = 0.02
+WINDOWS_POINTER_CONTENTION = {5, 32, 33}  # access denied, sharing violation, lock violation
 
 
 @dataclass(frozen=True)
@@ -58,6 +63,21 @@ def _pointer(directory: Path) -> str:
     if record.get("schema") != STAGE_SCHEMA:
         raise ManifestError("unrecognized stage pointer")
     return _digest(record.get("manifest_sha256"), "stage pointer")
+
+
+def _publish_pointer(source: Path, destination: Path) -> None:
+    deadline = time.monotonic() + POINTER_RETRY_SECONDS
+    while True:
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError as exc:
+            if os.name != "nt" or getattr(exc, "winerror", None) not in WINDOWS_POINTER_CONTENTION:
+                raise
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            time.sleep(min(POINTER_RETRY_INTERVAL, remaining))
 
 
 def _verify_generation(manifest: Path, digest: str) -> None:
@@ -179,7 +199,7 @@ def stage_bundle(
             pointer = {"schema": STAGE_SCHEMA, "manifest_sha256": digest}
             temp_pointer = tempdir / "pointer.json"
             temp_pointer.write_bytes(json.dumps(pointer).encode())
-            os.replace(temp_pointer, directory / POINTER)
+            _publish_pointer(temp_pointer, directory / POINTER)
     except OSError as exc:
         raise ManifestError("unable to publish runtime generation") from exc
     return StagedBundle(

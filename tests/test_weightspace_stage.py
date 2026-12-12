@@ -1,7 +1,9 @@
 import hashlib
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 
 import pytest
 
@@ -85,6 +87,47 @@ def test_stage_concurrent_writers(tmp_path):
         r.manifest_sha256 for r in produced
     }
     assert len(list((out / "generations").iterdir())) == 2
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows file-sharing semantics")
+def test_reader_can_finish_while_new_generation_is_published(tmp_path, monkeypatch):
+    out = tmp_path / "deploy"
+    old = stage_bundle(source(tmp_path / "v1"), out)
+    next_manifest = source(tmp_path / "v2", b"new")
+    pointer = out / "current.json"
+    blocked = Event()
+    replace = os.replace
+
+    def observe_replace(src, dest):
+        try:
+            return replace(src, dest)
+        except PermissionError:
+            if dest == pointer:
+                blocked.set()
+            raise
+
+    monkeypatch.setattr(staging.os, "replace", observe_replace)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with pointer.open("rb") as reader:
+            publishing = pool.submit(stage_bundle, next_manifest, out)
+            assert blocked.wait(timeout=5), "writer did not reach the held pointer"
+            assert json.load(reader)["manifest_sha256"] == old.manifest_sha256
+        new = publishing.result(timeout=5)
+    assert new.manifest_sha256 != old.manifest_sha256
+    assert verify_bundle(current_bundle(out)).manifest_sha256 == new.manifest_sha256
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows file-sharing semantics")
+def test_persistently_held_pointer_keeps_previous_generation(tmp_path, monkeypatch):
+    out = tmp_path / "deploy"
+    first = stage_bundle(source(tmp_path / "v1"), out)
+    next_manifest = source(tmp_path / "v2", b"new")
+    monkeypatch.setattr(staging, "POINTER_RETRY_SECONDS", 0.05)
+    with (out / "current.json").open("rb"):
+        with pytest.raises(ManifestError, match="unable to publish") as error:
+            stage_bundle(next_manifest, out)
+    assert isinstance(error.value.__cause__, PermissionError)
+    assert verify_bundle(current_bundle(out)).manifest_sha256 == first.manifest_sha256
 
 
 def test_cannot_stage_a_decode_only_model_or_reuse_unrelated_directory(tmp_path):

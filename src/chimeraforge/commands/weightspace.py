@@ -19,6 +19,58 @@ from chimeraforge.weightspace import stage_bundle, verify_recipient as predict_r
 weightspace_app = typer.Typer(help="Inspect local weight-space artifacts.", no_args_is_help=True)
 
 
+def local_plan(ctx, manifest, capacity, materialized, overhead, save):
+    from chimeraforge.weightspace import plan_weights
+
+    permitted = {
+        "weight_manifest",
+        "capacity_bytes",
+        "materialized",
+        "overhead_bound_bytes",
+        "save",
+        "output_json",
+    }
+    try:
+        if manifest is None or capacity is None:
+            raise ManifestError("provide --weight-manifest and --capacity-bytes together")
+        for key in ctx.params:
+            if (
+                key not in permitted
+                and getattr(ctx.get_parameter_source(key), "name", "") == "COMMANDLINE"
+            ):
+                raise ManifestError(f"{key} does not apply to a fixed local weight plan")
+        result = plan_weights(
+            manifest,
+            capacity_bytes=capacity,
+            materialized=materialized,
+            overhead_bound_bytes=overhead,
+        )
+        body = json.dumps(result, indent=2)
+        if save is not None:
+            # A new file also prevents accidentally overwriting a model, manifest or companion.
+            with Path(save).open("x", encoding="utf-8") as stream:
+                stream.write(body + "\n")
+    except (OSError, ManifestError) as exc:
+        typer.echo(json.dumps({"error": str(exc)}))
+        raise typer.Exit(1) from exc
+    typer.echo(body)
+
+
+@weightspace_app.command("replay-plan")
+def replay_plan(
+    saved: Path, manifest: Path, materialized: Path | None = typer.Option(None)
+) -> None:
+    """Recompute a saved fixed-weight plan offline using the exact local artifacts."""
+    from chimeraforge.weightspace import replay_weight_plan
+
+    try:
+        result = replay_weight_plan(saved, manifest, materialized=materialized)
+    except ManifestError as exc:
+        typer.echo(json.dumps({"error": str(exc)}))
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result))
+
+
 @weightspace_app.command()
 def verify(
     manifest: Path = typer.Argument(...),

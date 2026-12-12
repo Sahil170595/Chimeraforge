@@ -442,6 +442,16 @@ def plan(
         "-v",
         help="Enable debug logging.",
     ),
+    weight_manifest: Path | None = typer.Option(
+        None, help="Plan fixed local weights against a byte capacity."
+    ),
+    capacity_bytes: int | None = typer.Option(
+        None, help="Single-device resident memory capacity in bytes."
+    ),
+    materialized: Path | None = typer.Option(None, help="Decoded target SafeTensors checkpoint."),
+    overhead_bound_bytes: int | None = typer.Option(
+        None, help="Operator upper bound on all non-weight resident bytes."
+    ),
     check_request: bool = typer.Option(
         False, "--check-request", help="Validate the planning request before measurement or search."
     ),
@@ -451,6 +461,14 @@ def plan(
     Searches model x quantization x backend x instance-count space,
     filtering through VRAM, quality, latency, and budget gates.
     """
+    if weight_manifest is not None or any(
+        v is not None for v in (capacity_bytes, materialized, overhead_bound_bytes)
+    ):
+        from chimeraforge.commands.weightspace import local_plan
+
+        local_plan(ctx, weight_manifest, capacity_bytes, materialized, overhead_bound_bytes, save)
+        return
+
     import logging
 
     from chimeraforge.planner.formatter import (
