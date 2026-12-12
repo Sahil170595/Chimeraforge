@@ -129,6 +129,47 @@ def admit_adapter(
     typer.echo(json.dumps(result.to_dict()))
 
 
+def _store_result(operation, *args, **kwargs):
+    try:
+        result = operation(*args, **kwargs)
+    except ManifestError as exc:
+        typer.echo(json.dumps({"error": str(exc)}))
+        raise typer.Exit(1) from exc
+    if isinstance(result, Path):
+        result = {
+            "manifest": str(result),
+            "manifest_sha256": verify_bundle(result).manifest_sha256,
+            "source_manifest_sha256": args[1],
+        }
+    typer.echo(json.dumps(result))
+
+
+@weightspace_app.command("store-add")
+def store_add(
+    manifest: Path, store: Path, expected_sha256: str | None = typer.Option(None)
+) -> None:
+    """Add a verified deployment closure and report newly stored bytes."""
+    from chimeraforge.weightspace import add_variant
+
+    _store_result(add_variant, store, manifest, expected_sha256=expected_sha256)
+
+
+@weightspace_app.command("store-inventory")
+def inventory(store: Path) -> None:
+    """Rehash objects and report shared components and cold byte totals."""
+    from chimeraforge.weightspace import store_inventory
+
+    _store_result(store_inventory, store)
+
+
+@weightspace_app.command("store-restore")
+def restore(store: Path, manifest_sha256: str, destination: Path) -> None:
+    """Restore the verified files for one variant without its original source."""
+    from chimeraforge.weightspace import restore_variant
+
+    _store_result(restore_variant, store, manifest_sha256, destination)
+
+
 @weightspace_app.command("export-compose")
 def export_compose(
     manifest: Path,

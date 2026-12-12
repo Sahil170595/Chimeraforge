@@ -306,6 +306,8 @@ jobs:
           uv pip install --python "$producer" --no-deps 'quantfit @ https://files.pythonhosted.org/packages/b9/81/3ce8ceee40adb367e84b89e9a173e654cb8bc73b8445275abfb069765076/quantfit-0.76.0-py3-none-any.whl#sha256=532cb19738cfcb864173b664c23c7104b628017d9d5f6d893689fd75a87e1674'
           "$producer" -I scripts/ci_weightspace_plan.py produce "$RUNNER_TEMP/local-weights"
           "$RUNNER_TEMP/chimeraforge-candidate/bin/python" -I scripts/ci_weightspace_plan.py consume "$RUNNER_TEMP/local-weights"
+          "$producer" -I scripts/ci_weightspace_store.py produce "$RUNNER_TEMP/shared-weights"
+          "$RUNNER_TEMP/chimeraforge-candidate/bin/python" -I scripts/ci_weightspace_store.py consume "$RUNNER_TEMP/shared-weights"
 
       - name: Admit and reload a real local PEFT adapter on CPU
         env:

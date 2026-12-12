@@ -9,7 +9,12 @@ from .recipient import RecipientPrediction, verify_recipient
 from .staging import StagedBundle, current_bundle, stage_bundle
 from .serving import export_recipient_compose, load_recipient, serve_recipient
 
+from .store import add_variant, restore_variant, store_inventory
+
 __all__ = [
+    "add_variant",
+    "restore_variant",
+    "store_inventory",
     "export_recipient_compose",
     "load_recipient",
     "serve_recipient",
