@@ -9,6 +9,7 @@ from chimeraforge.replay import (
     replay_pools,
     replay_prefix_cache,
     replay_prefix_pages,
+    replay_queue,
     replay_residency,
 )
 
@@ -50,6 +51,12 @@ def main() -> None:
     assert [row["best_pins"] for row in residency["budgets"]] == [["hot"], []]
     assert residency["budgets"][0]["policies"][1]["read_bytes"] == 31
     assert residency["budgets"][0]["policies"][1]["transfer_ns"] is None
+
+    queue = run("queue")
+    assert queue == replay_queue(EXAMPLES / "queue.json")
+    assert queue["completed"] == 5 and queue["rejected"] == 1 and queue["cancelled"] == 2
+    assert queue["requests"][3]["latency_ms"] == 7
+    assert queue["timeline"][-1] == {"event": "finish", "at_ms": 15, "id": "H"}
 
 
 if __name__ == "__main__":

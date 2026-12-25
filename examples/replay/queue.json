@@ -1,0 +1,14 @@
+{
+  "workers": 2,
+  "max_waiting": 2,
+  "requests": [
+    {"id": "A", "arrival_ms": 0, "service_ms": 5, "cancel_ms": null},
+    {"id": "B", "arrival_ms": 0, "service_ms": 3, "cancel_ms": null},
+    {"id": "C", "arrival_ms": 0, "service_ms": 9, "cancel_ms": 2},
+    {"id": "D", "arrival_ms": 0, "service_ms": 4, "cancel_ms": null},
+    {"id": "E", "arrival_ms": 0, "service_ms": 9, "cancel_ms": null},
+    {"id": "F", "arrival_ms": 2, "service_ms": 6, "cancel_ms": 6},
+    {"id": "G", "arrival_ms": 3, "service_ms": 2, "cancel_ms": null},
+    {"id": "H", "arrival_ms": 12, "service_ms": 3, "cancel_ms": null}
+  ]
+}

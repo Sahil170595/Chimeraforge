@@ -4,6 +4,7 @@ from ._input import ReplayError
 from .cache import replay_prefix_cache
 from .pages import replay_prefix_pages
 from .pools import replay_pools
+from .queue import replay_queue
 from .residency import replay_residency, stored_adapter
 
 __all__ = [
@@ -11,6 +12,7 @@ __all__ = [
     "replay_pools",
     "replay_prefix_cache",
     "replay_prefix_pages",
+    "replay_queue",
     "replay_residency",
     "stored_adapter",
 ]

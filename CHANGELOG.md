@@ -5,6 +5,17 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.131.0] - 2026-12-25
+
+### Added
+
+- `chimeraforge replay queue TRACE.json` and `chimeraforge.replay.replay_queue`
+  replay concurrent workers, bounded waiting space and cancellations.
+  Inspect starts, completions, rejections, peak waiting and queue-inclusive
+  latency without sleeping or calling a backend.
+- [Serving replay](docs/serving-replay.md) explains simultaneous events and
+  walks through a two-worker burst, cancellations and an idle gap.
+
 ## [0.130.0] - 2026-12-25
 
 ### Added
