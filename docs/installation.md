@@ -1,6 +1,6 @@
 # Installation Guide
 
-Install **0.130.0** with `pip install "chimeraforge==0.130.0"`.
+Install **0.131.0** with `pip install "chimeraforge==0.131.0"`.
 
 Complete installation instructions for Chimeraforge, the benchmarking-only
 breakout from Banterhearts.

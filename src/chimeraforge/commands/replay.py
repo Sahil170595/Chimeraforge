@@ -13,6 +13,7 @@ from chimeraforge.replay import (
     replay_pools,
     replay_prefix_cache,
     replay_prefix_pages,
+    replay_queue,
     replay_residency,
 )
 
@@ -50,3 +51,9 @@ def pools(trace: Path) -> None:
 def residency(trace: Path) -> None:
     """Compare adapter pin sets with LRU over a series of memory budgets."""
     _run(replay_residency, trace)
+
+
+@replay_app.command("queue")
+def queue(trace: Path) -> None:
+    """Replay FCFS delays, rejections and cancellations on concurrent workers."""
+    _run(replay_queue, trace)

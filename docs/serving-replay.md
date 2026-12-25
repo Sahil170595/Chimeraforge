@@ -187,3 +187,45 @@ The selected feasible policy minimizes total cold read bytes. Ties favor
 fewer loads, then fewer pins, then sorted pin IDs in lexicographical order.
 This choice does not optimize latency. At most 256 budget-policy pairs and
 250,000 combined requests and preloads are allowed, counting every pair.
+
+## First-come, first-served queue
+
+```sh
+chimeraforge replay queue examples/replay/queue.json
+```
+
+```python
+from chimeraforge.replay import replay_queue
+
+result = replay_queue("examples/replay/queue.json")
+print(result["completed"], result["cancelled"], result["rejected"])  # 5 2 1
+```
+
+Set `workers` to the positive number of independent concurrent requests
+and `max_waiting` to the number of **additional** waiting slots. Zero
+waiting slots rejects arrivals when all workers are occupied. Give every
+request a unique `id`, nondecreasing `arrival_ms`, a positive `service_ms`
+sample measured without queueing and an absolute `cancel_ms` at or after
+arrival (or null). Use integer milliseconds on one clock. This offline
+baseline treats samples as fixed under concurrency. It excludes batching,
+preemption, contention, cancellation overhead and backend execution.
+
+At each timestamp, finish active work first and cancel any remaining
+requests due for cancellation. Dispatch queued work in arrival order
+before taking new arrivals. Ties within each phase use input order. A
+request cancelled exactly on arrival takes no worker or waiting slot.
+Cancelling a running request frees its worker immediately. A later
+cancellation has no effect on a completed or rejected request.
+
+The [example](../examples/replay/queue.json) starts A and B at 0, queues
+C and D, and rejects E. At 2, C cancels and F can join the queue. B finishes
+at 3, so D starts ahead of the new arrival G. F starts at 5 and cancels
+at 6, which lets G start. D and G finish at 7 and 8. The workers then sit
+idle until H arrives at 12 and finishes at 15.
+
+The timeline lists all starts and terminal events. The request table stays
+in trace order. `end_ms` includes every outcome. Only completions have
+`finish_ms` and `latency_ms`, measured from arrival through queue and
+service. `wait_ms` runs to the start or a queued cancellation. It is null
+for a rejection. D waits three milliseconds and spends four in service,
+so its latency is seven milliseconds.
