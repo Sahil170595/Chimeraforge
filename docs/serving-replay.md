@@ -59,3 +59,38 @@ four, versus seven with all-private allocation. The timeline reports
 `saved_pages` against that simultaneous private count. `peak_event` is the first
 zero-based event index attaining the physical peak. Private and shared peaks
 can occur at different times.
+
+## Persistent prefix cache
+
+```sh
+chimeraforge replay prefix-cache examples/replay/prefix-cache.json
+```
+
+```python
+from chimeraforge.replay import replay_prefix_cache
+
+report = replay_prefix_cache("examples/replay/prefix-cache.json")
+print(report["best_capacity_pages"])  # 3
+```
+
+Use [ordered prompts](../examples/replay/prefix-cache.json) with the same
+scope and KV units as above. Each request completes before the next lookup.
+Set `policy` to `lru` and provide 1–64 distinct nonnegative `capacities_pages`.
+Each capacity starts empty. A zero-page cache bypasses storage and has no
+evictions. Each request hits only the longest contiguous sequence of complete
+prefix pages present at arrival. An orphaned suffix cannot skip an expired
+parent. Then touch or insert all complete pages in prompt order, evicting
+the least recently used page when full. The unfinished tail always recomputes.
+
+`page_hit_rate` uses complete pages as its denominator (null when none exist).
+`token_hit_rate` counts all input tokens in the denominator. A
+`full_prefix_hits` request has at least one complete page and hits all complete
+pages. Supply an integer `recompute_ns_per_token` to price every recomputed
+token at the same rate, or null to leave the cost unknown. This estimate
+excludes lookup overhead, batching, decode work and concurrent live KV bytes.
+
+In the example, two pages save eight of 19 tokens. Three pages let the
+divergent branch coexist with the first prompt's second page and save ten
+tokens. Four pages give no further benefit. The report selects the smallest
+**tested** capacity with the fewest recomputed tokens (three pages, 96 bytes).
+Use representative traffic to decide whether that saving justifies the bytes.
