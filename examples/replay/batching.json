@@ -1,0 +1,16 @@
+{
+  "token_budget": 4,
+  "chunk_tokens": 2,
+  "service_curve": [
+    {"prefill_tokens": 4, "decode_tokens": 0, "duration_ms": 9},
+    {"prefill_tokens": 0, "decode_tokens": 2, "duration_ms": 3},
+    {"prefill_tokens": 0, "decode_tokens": 1, "duration_ms": 2},
+    {"prefill_tokens": 3, "decode_tokens": 1, "duration_ms": 8},
+    {"prefill_tokens": 1, "decode_tokens": 0, "duration_ms": 3}
+  ],
+  "requests": [
+    {"id": "A", "arrival_ms": 0, "prompt_tokens": 5, "output_tokens": 3},
+    {"id": "B", "arrival_ms": 0, "prompt_tokens": 2, "output_tokens": 2},
+    {"id": "C", "arrival_ms": 1, "prompt_tokens": 1, "output_tokens": 1}
+  ]
+}

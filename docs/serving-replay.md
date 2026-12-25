@@ -229,3 +229,48 @@ in trace order. `end_ms` includes every outcome. Only completions have
 service. `wait_ms` runs to the start or a queued cancellation. It is null
 for a rejection. D waits three milliseconds and spends four in service,
 so its latency is seven milliseconds.
+
+## Continuous batching
+
+```sh
+chimeraforge replay batching examples/replay/batching.json
+```
+
+```python
+from chimeraforge.replay import replay_batching
+
+policies = replay_batching("examples/replay/batching.json")
+print([r["ttft_ms"] for r in policies["chunked_prefill"]["requests"]])  # [20, 9, 16]
+```
+
+Use distinct request IDs in nondecreasing `arrival_ms` order. Give each
+a positive `prompt_tokens` count and total requested `output_tokens`.
+The final prefill step emits the first output at iteration end. Each
+additional output needs a separate decode iteration for that request.
+Total prompt tokens plus additional outputs must fit 100,000 per replay
+policy. The clock jumps over idle gaps.
+
+Set a positive `token_budget` for all prefill and decode tokens in a step.
+Supply a positive `chunk_tokens` at most that budget. Each service curve
+row gives the positive integer `duration_ms` for exactly one combination
+of total prefill and decode tokens. Supply measured times for the same
+model, hardware and load conditions. Missing shapes stop the comparison.
+The model treats all requests in a step as finishing their work together.
+It excludes variation with context length or cache state within a shape.
+
+* `fcfs` fills each step from the prompt queue first. An unfinished prompt
+  stays at the front. Even newer prompts take priority over older decodes.
+  Long bursts can therefore delay tokens after the first.
+* `chunked_prefill` prioritizes decode. Use spare budget for at most one
+  chunk per waiting prompt. Rotate unfinished prompts to the back.
+* Each decoder contributes at most one token per step. Untouched decoders
+  remain ahead of those just served. Newly completed prefills join last,
+  in allocation order. Arrivals during a step wait until its end. Simultaneous
+  arrivals enter in trace order after existing queue rotations.
+
+In the [synthetic example](../examples/replay/batching.json), the second
+prompt gets its first token at 9 ms with chunking, versus 18 ms with FCFS.
+The first prompt pays for that improvement, waiting 20 ms instead of 18.
+Request C arrives during the first iteration. Its `ttft_ms` is measured
+from that arrival, including time spent waiting to join a step. `finish_ms`
+is absolute and `latency_ms` is relative to arrival.

@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from chimeraforge.replay import (
+    replay_batching,
     replay_pools,
     replay_prefix_cache,
     replay_prefix_pages,
@@ -57,6 +58,11 @@ def main() -> None:
     assert queue["completed"] == 5 and queue["rejected"] == 1 and queue["cancelled"] == 2
     assert queue["requests"][3]["latency_ms"] == 7
     assert queue["timeline"][-1] == {"event": "finish", "at_ms": 15, "id": "H"}
+
+    batching = run("batching")
+    assert batching == replay_batching(EXAMPLES / "batching.json")
+    assert [r["ttft_ms"] for r in batching["fcfs"]["requests"]] == [18, 18, 17]
+    assert [r["ttft_ms"] for r in batching["chunked_prefill"]["requests"]] == [20, 9, 16]
 
 
 if __name__ == "__main__":
