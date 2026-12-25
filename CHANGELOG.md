@@ -5,6 +5,26 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.133.0] - 2026-12-25
+
+### Added
+
+- `chimeraforge replay tenants TRACE.json` and `chimeraforge.replay.replay_tenants`
+  compare completion targets, deadline misses, pending deadlines and service
+  time over a fixed window, including tenants that received no service.
+- [Serving replay](docs/serving-replay.md) documents simultaneous admissions,
+  exact virtual finish order and partial work at the window boundary.
+
+## [0.132.0] - 2026-12-25
+
+### Added
+
+- `chimeraforge replay batching TRACE.json` and `chimeraforge.replay.replay_batching`
+  compare prefill-first FCFS and decode-first chunked prefill. Inspect per-step
+  budgets, queue order and end-to-end first-token and completion times.
+- [Serving replay](docs/serving-replay.md) includes a mixed-length worked
+  example. Missing iteration costs fail explicitly.
+
 ## [0.131.0] - 2026-12-25
 
 ### Added

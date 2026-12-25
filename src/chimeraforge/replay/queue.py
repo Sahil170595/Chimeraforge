@@ -37,12 +37,15 @@ class _Request:
         }
 
 
-def _arrivals(data: dict[str, Any]) -> Iterator[_Request]:
+def service_samples(
+    data: dict[str, Any], extra: set[str]
+) -> Iterator[tuple[str, int, int, dict[str, Any]]]:
+    """Check shared arrival order, request identity and service samples."""
     seen: set[str] = set()
     previous = 0
     for i, row in enumerate(population(data["requests"], "requests")):
         label = f"request {i}"
-        fields(row, {"id", "arrival_ms", "service_ms", "cancel_ms"}, label)
+        fields(row, {"id", "arrival_ms", "service_ms"} | extra, label)
         key = name(row["id"], f"{label} id")
         if key in seen:
             fail(f"{label} duplicates a request id")
@@ -50,12 +53,17 @@ def _arrivals(data: dict[str, Any]) -> Iterator[_Request]:
         at = integer(row["arrival_ms"], f"{label} arrival_ms", minimum=previous)
         previous = at
         service = integer(row["service_ms"], f"{label} service_ms", minimum=1)
+        yield key, at, service, row
+
+
+def _arrivals(data: dict[str, Any]) -> Iterator[_Request]:
+    for i, (key, at, service, row) in enumerate(service_samples(data, {"cancel_ms"})):
         cancel = row["cancel_ms"]
         yield _Request(
             key,
             at,
             service,
-            None if cancel is None else integer(cancel, f"{label} cancel_ms", minimum=at),
+            None if cancel is None else integer(cancel, f"request {i} cancel_ms", minimum=at),
         )
 
 
