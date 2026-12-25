@@ -5,6 +5,18 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.129.0] - 2026-12-25
+
+### Added
+
+- Replay a fixed page budget and best-fit adapter slots with
+  `chimeraforge replay pools TRACE.json` or `chimeraforge.replay.replay_pools`.
+  Locate denied admissions and failed growth, including incompatible slots
+  with enough aggregate free bytes. Inspect internal waste after each event.
+- `AdapterAdmission.replay_requirement()` binds the pool's rank and tensor
+  bytes to the admitted base, adapter and configuration. See
+  [serving replay](docs/serving-replay.md) for the trace and scope.
+
 ## [0.128.0] - 2026-12-25
 
 ### Added

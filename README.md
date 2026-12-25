@@ -88,10 +88,10 @@ pip install "chimeraforge[all]"       # everything
 
 ChimeraForge 0.82.0 and later require Python 3.11+. The current `eval` and `dev` extras require `filelock>=4.3.0,<5`. The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
 
-**Release scope.** Chimeraforge 0.128.0 compares LRU prefix-cache sizes by prompt reuse and recomputation cost.
+**Release scope.** Chimeraforge 0.129.0 checks whether live KV pages and mixed-rank adapters fit together.
 
 ```bash
-pip install "chimeraforge[mcp]==0.128.0"
+pip install "chimeraforge[mcp]==0.129.0"
 ```
 
 **Inventory arithmetic (since 0.77.0):** `inventory-check` and async `api.check_inventory` check all original ordered GPU selectors and reported-free memory against a saved per-GPU batch-one baseline. Every result keeps `deployment_ready: null`; MIG status and UUIDs do not establish physical independence, allocation or runtime fit. See the [complete inventory contract](docs/inventory-check.md).
@@ -108,6 +108,7 @@ the Python package `chimeraforge.replay`.
 # Count shared full KV pages and private tails across overlapping lifetimes.
 chimeraforge replay prefix-pages examples/replay/prefix-pages.json
 chimeraforge replay prefix-cache examples/replay/prefix-cache.json
+chimeraforge replay pools examples/replay/pools.json
 ```
 
 ```bash
@@ -258,6 +259,10 @@ Compare shared and private peaks using the
 `chimeraforge replay prefix-cache TRACE.json` compares tested LRU capacities
 by complete prefix hits, evictions and recomputed tokens for ordered prompts.
 Include a per-token cost to estimate recomputation time.
+
+`chimeraforge replay pools TRACE.json` tests joint KV and adapter admission.
+Locate requests blocked by a page limit, insufficient free bytes or incompatible
+slot geometry.
 
 ### `plan` -- predictive capacity planner
 
@@ -753,7 +758,7 @@ for an explicit finite run. Its receipt qualifies the captured original-populati
 observation after cleanup; default clean exit remains a lifecycle result.
 
 Chimeraforge 0.92.0 adds a loopback service with one sequential native window
-per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.128.0"`.
+per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.129.0"`.
 Since 0.99.0, the same loopback listener adds GET/HEAD `/readyz`
 for cache freshness, separately from native fleet qualification. See
 [readiness responses](docs/fleet-exporter.md#cache-readiness).
@@ -933,7 +938,7 @@ inputs or be written into quarantine; their endpoint URLs omit credentials/query
 
 #### Signed v2 contributions and private replay (since 0.65.0)
 
-Install the optional signing extra: `pip install "chimeraforge[sign]==0.128.0"`.
+Install the optional signing extra: `pip install "chimeraforge[sign]==0.129.0"`.
 Use a current saved PlanBenchmark receipt and your Ed25519 key files:
 
 ```bash

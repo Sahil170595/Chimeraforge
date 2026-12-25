@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from chimeraforge.replay import replay_prefix_cache, replay_prefix_pages
+from chimeraforge.replay import replay_pools, replay_prefix_cache, replay_prefix_pages
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples/replay"
 
@@ -32,6 +32,13 @@ def main() -> None:
     assert cache == replay_prefix_cache(EXAMPLES / "prefix-cache.json")
     assert cache["best_capacity_pages"] == 3
     assert [row["recomputed_tokens"] for row in cache["curve"]] == [19, 19, 11, 9, 9]
+
+    pools = run("pools")
+    assert pools == replay_pools(EXAMPLES / "pools.json")
+    assert pools["reserved_bytes"] == 352
+    assert pools["timeline"][1]["reason"] == "adapter_fragmentation"
+    assert pools["timeline"][5]["status"] == "aborted"
+    assert pools["timeline"][-1]["kv_pages"] == 0
 
 
 if __name__ == "__main__":

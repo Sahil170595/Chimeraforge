@@ -26,6 +26,15 @@ class AdapterAdmission:
     def to_dict(self) -> dict:
         return {**asdict(self), "targets": list(self.targets)}
 
+    def replay_requirement(self) -> dict[str, str | int]:
+        """Bind a pool requirement to base, adapter and configuration bytes."""
+        return {
+            "model": self.base_sha256,
+            "adapter": f"{self.adapter_sha256}:{self.config_sha256}",
+            "rank": self.rank,
+            "tensor_bytes": self.tensor_bytes,
+        }
+
 
 def _headers(path: Path) -> tuple[str, dict[str, tuple[str, tuple[int, ...]]]]:
     try:

@@ -60,7 +60,12 @@ class LivePages:
         self._refs: Counter[int] = Counter()
         self._active: dict[str, _Request] = {}
         self._tails = 0
+        self._tail_tokens = 0
         self.private_pages = 0
+
+    @property
+    def unused_tokens(self) -> int:
+        return self._tails * self.index.width - self._tail_tokens
 
     @property
     def pages(self) -> int:
@@ -74,6 +79,7 @@ class LivePages:
         current = self._active[request]
         self.private_pages -= current.pages
         self._tails -= bool(current.tail)
+        self._tail_tokens -= len(current.tail)
         current.tail.extend(values)
         parent = current.blocks[-1] if current.blocks else None
         for key in self.index.blocks(current.identity, current.tail, parent):
@@ -84,11 +90,13 @@ class LivePages:
             del current.tail[: complete * self.index.width]
         self.private_pages += current.pages
         self._tails += bool(current.tail)
+        self._tail_tokens += len(current.tail)
 
     def release(self, request: str) -> None:
         current = self._active.pop(request)
         self.private_pages -= current.pages
         self._tails -= bool(current.tail)
+        self._tail_tokens -= len(current.tail)
         for key in current.blocks:
             self._refs[key] -= 1
             if not self._refs[key]:

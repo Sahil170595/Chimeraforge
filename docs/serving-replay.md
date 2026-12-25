@@ -94,3 +94,50 @@ divergent branch coexist with the first prompt's second page and save ten
 tokens. Four pages give no further benefit. The report selects the smallest
 **tested** capacity with the fewest recomputed tokens (three pages, 96 bytes).
 Use representative traffic to decide whether that saving justifies the bytes.
+
+## Joint KV and adapter pools
+
+```sh
+chimeraforge replay pools examples/replay/pools.json
+```
+
+```python
+from chimeraforge.replay import replay_pools
+
+report = replay_pools("examples/replay/pools.json")
+print(report["timeline"][1]["id"], report["timeline"][1]["reason"])
+# B adapter_fragmentation
+```
+
+Use the same live prefix events with a positive `kv_pages` limit and a
+separate fixed pool of `adapter_slots`. Each slot has positive `max_rank`
+and `bytes`. Set `slot_policy` to `best_fit`. For each (model, adapter) pair
+in `adapters`, provide a positive rank and tensor byte count. An
+[`admit_adapter`](../src/chimeraforge/weightspace/adapter.py) result's
+`replay_requirement()` returns one such entry. Copy its model and adapter
+identities to the matching events. This preserves the base and adapter
+digests and distinguishes configurations using the same tensors.
+
+On a start, share an active slot for the same pair even across KV namespaces.
+Use null for a base-only request. Otherwise reserve the smallest free slot
+that fits both rank and bytes, breaking ties by lower maximum rank and then
+input index. Release it at the last reference. At most 16 million slot
+comparisons are allowed per replay. KV pages and slots cannot borrow from
+one another. `reserved_bytes` is the sum of both pool capacities.
+
+* Check slots first. `adapter_capacity` means insufficient free slot bytes.
+  `adapter_fragmentation` means enough aggregate bytes but no compatible
+  single slot. Occupied slot padding counts as `adapter_waste_bytes`.
+* Check KV next. At `kv_capacity`, reject a new request atomically or abort
+  a growing one and release all its references. Later events for a failed
+  request remain validated but are skipped through its release. `admitted`
+  counts successful starts, including any later aborted. `kv_waste_bytes`
+  counts unused space in live private tails.
+* Each row reports the slot used by the operation (including the slot just
+  released) and pool occupancy after it. Rejected starts have no slot.
+
+In [the example](../examples/replay/pools.json), A exactly fills the
+128-byte rank-eight slot. B needs another such slot while only two rank-four
+64-byte slots are free. C and D can share one slot and one complete page.
+D's growth would exceed the three-page limit, so it aborts. After A
+leaves, C can grow and has 16 bytes of unused KV and 32 bytes of slot padding.

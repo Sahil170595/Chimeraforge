@@ -54,6 +54,12 @@ def test_actual_dimensions_and_dtype_bytes(tmp_path):
     assert result.targets == ("proj",)
     assert result.scale == 2
     assert result.base_sha256 == pin
+    assert result.replay_requirement() == {
+        "model": pin,
+        "adapter": f"{result.adapter_sha256}:{result.config_sha256}",
+        "rank": 2,
+        "tensor_bytes": 32,
+    }
     assert (
         result.adapter_sha256
         == hashlib.sha256((tmp_path / "adapter_model.safetensors").read_bytes()).hexdigest()

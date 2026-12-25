@@ -1,0 +1,28 @@
+{
+  "page_tokens": 2,
+  "bytes_per_token": 16,
+  "kv_pages": 3,
+  "slot_policy": "best_fit",
+  "adapter_slots": [
+    {"max_rank": 8, "bytes": 128},
+    {"max_rank": 4, "bytes": 64},
+    {"max_rank": 4, "bytes": 64}
+  ],
+  "adapters": [
+    {"model": "m", "adapter": "blue", "rank": 8, "tensor_bytes": 128},
+    {"model": "m", "adapter": "green", "rank": 8, "tensor_bytes": 128},
+    {"model": "m", "adapter": "red", "rank": 2, "tensor_bytes": 32}
+  ],
+  "events": [
+    {"at_ms": 0, "op": "start", "id": "A", "model": "m", "adapter": "blue", "namespace": "s", "tokens": [1, 2, 3, 4]},
+    {"at_ms": 1, "op": "start", "id": "B", "model": "m", "adapter": "green", "namespace": "s", "tokens": [1, 2]},
+    {"at_ms": 2, "op": "release", "id": "B"},
+    {"at_ms": 3, "op": "start", "id": "C", "model": "m", "adapter": "red", "namespace": "s", "tokens": [1, 2]},
+    {"at_ms": 4, "op": "start", "id": "D", "model": "m", "adapter": "red", "namespace": "s", "tokens": [1, 2]},
+    {"at_ms": 5, "op": "append", "id": "D", "tokens": [3]},
+    {"at_ms": 6, "op": "release", "id": "A"},
+    {"at_ms": 7, "op": "append", "id": "C", "tokens": [3]},
+    {"at_ms": 8, "op": "release", "id": "C"},
+    {"at_ms": 9, "op": "release", "id": "D"}
+  ]
+}
