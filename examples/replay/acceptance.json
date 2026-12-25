@@ -1,0 +1,255 @@
+{
+  "source": "vllm/0.11.2",
+  "records": [
+    {
+      "at_ms": 1798236891035,
+      "metrics": [
+        {
+          "name": "vllm:spec_decode_num_drafts_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1.0
+        },
+        {
+          "name": "vllm:spec_decode_num_drafts_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_draft_tokens_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 4.0
+        },
+        {
+          "name": "vllm:spec_decode_num_draft_tokens_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "0"
+          },
+          "value": 1.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "1"
+          },
+          "value": 0.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "1"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "2"
+          },
+          "value": 0.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "2"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "3"
+          },
+          "value": 0.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "3"
+          },
+          "value": 1798236891.0353444
+        }
+      ]
+    },
+    {
+      "at_ms": 1798236891046,
+      "metrics": [
+        {
+          "name": "vllm:spec_decode_num_drafts_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 6.0
+        },
+        {
+          "name": "vllm:spec_decode_num_drafts_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_draft_tokens_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 24.0
+        },
+        {
+          "name": "vllm:spec_decode_num_draft_tokens_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 10.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "0"
+          },
+          "value": 5.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "0"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "1"
+          },
+          "value": 3.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "1"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "2"
+          },
+          "value": 1.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "2"
+          },
+          "value": 1798236891.0353444
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_total",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "3"
+          },
+          "value": 1.0
+        },
+        {
+          "name": "vllm:spec_decode_num_accepted_tokens_per_pos_created",
+          "labels": {
+            "model_name": "synthetic-draft",
+            "engine": "0",
+            "position": "3"
+          },
+          "value": 1798236891.0353444
+        }
+      ]
+    }
+  ]
+}
