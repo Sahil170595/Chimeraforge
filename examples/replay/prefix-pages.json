@@ -1,0 +1,13 @@
+{
+  "page_tokens": 2, "bytes_per_token": 16,
+  "events": [
+    {"at_ms": 0, "op": "start", "id": "a", "namespace": "public", "model": "m1", "adapter": null, "tokens": [1, 2, 3]},
+    {"at_ms": 1, "op": "start", "id": "b", "namespace": "public", "model": "m1", "adapter": null, "tokens": [1, 2, 3]},
+    {"at_ms": 2, "op": "append", "id": "a", "tokens": [4]},
+    {"at_ms": 2, "op": "append", "id": "b", "tokens": [4]},
+    {"at_ms": 3, "op": "start", "id": "c", "namespace": "public", "model": "m1", "adapter": null, "tokens": [1, 2, 5, 6, 7]},
+    {"at_ms": 4, "op": "release", "id": "b"},
+    {"at_ms": 5, "op": "release", "id": "a"},
+    {"at_ms": 6, "op": "release", "id": "c"}
+  ]
+}

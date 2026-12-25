@@ -1,0 +1,28 @@
+"""Replay local serving traces without calling a model or remote backend."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+import json
+from pathlib import Path
+
+import typer
+
+from chimeraforge.replay import ReplayError, replay_prefix_pages
+
+replay_app = typer.Typer(help="Simulate serving policies on local traces.", no_args_is_help=True)
+
+
+def _run(operation: Callable[[Path], dict], trace: Path) -> None:
+    try:
+        result = operation(trace)
+    except ReplayError as exc:
+        typer.echo(json.dumps({"error": str(exc)}))
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result, allow_nan=False))
+
+
+@replay_app.command("prefix-pages")
+def prefix_pages(trace: Path) -> None:
+    """Budget live KV bytes with exact prefix sharing and per-request tails."""
+    _run(replay_prefix_pages, trace)

@@ -5,6 +5,14 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.127.0] - 2026-12-25
+
+### Replay live prefix memory
+
+- Run `chimeraforge replay prefix-pages TRACE.json` or call `chimeraforge.replay.replay_prefix_pages` on a local trace.
+- Inspect physical and private high-water bytes and a page timeline across appends and releases. Full prefixes share only inside the same namespace, model and adapter. Partial tails remain private.
+- The [worked example](examples/replay/prefix-pages.json) reaches four live pages instead of seven private pages. See the [exact event semantics](docs/serving-replay.md).
+
 ## [0.126.0] - 2026-12-12
 
 ### Rank variants under measured deployment constraints
