@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from chimeraforge.replay import (
+    replay_tenants,
     replay_batching,
     replay_pools,
     replay_prefix_cache,
@@ -63,6 +64,11 @@ def main() -> None:
     assert batching == replay_batching(EXAMPLES / "batching.json")
     assert [r["ttft_ms"] for r in batching["fcfs"]["requests"]] == [18, 18, 17]
     assert [r["ttft_ms"] for r in batching["chunked_prefill"]["requests"]] == [20, 9, 16]
+
+    tenants = run("tenants")
+    assert tenants == replay_tenants(EXAMPLES / "tenants.json")
+    assert tenants["weighted_fair"]["dispatch_order"] == ["b1", "b2", "a1", "b3"]
+    assert [r["deadline_misses"] for r in tenants["fifo"]["tenants"]] == [0, 3, 1]
 
 
 if __name__ == "__main__":

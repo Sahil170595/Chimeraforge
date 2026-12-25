@@ -10,6 +10,7 @@ import typer
 
 from chimeraforge.replay import (
     ReplayError,
+    replay_tenants,
     replay_batching,
     replay_pools,
     replay_prefix_cache,
@@ -64,3 +65,9 @@ def queue(trace: Path) -> None:
 def batching(trace: Path) -> None:
     """Compare prefill-first FCFS and decode-first chunked batching."""
     _run(replay_batching, trace)
+
+
+@replay_app.command("tenants")
+def tenants(trace: Path) -> None:
+    """Compare tenant service, minimum completions and deadline misses."""
+    _run(replay_tenants, trace)

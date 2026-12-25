@@ -1,6 +1,7 @@
 """Offline serving simulations from explicit local traces."""
 
 from ._input import ReplayError
+from .tenants import replay_tenants
 from .batching import replay_batching
 from .cache import replay_prefix_cache
 from .pages import replay_prefix_pages
@@ -10,6 +11,7 @@ from .residency import replay_residency, stored_adapter
 
 __all__ = [
     "ReplayError",
+    "replay_tenants",
     "replay_batching",
     "replay_pools",
     "replay_prefix_cache",

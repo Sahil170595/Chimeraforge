@@ -274,3 +274,44 @@ The first prompt pays for that improvement, waiting 20 ms instead of 18.
 Request C arrives during the first iteration. Its `ttft_ms` is measured
 from that arrival, including time spent waiting to join a step. `finish_ms`
 is absolute and `latency_ms` is relative to arrival.
+
+## Tenant admission
+
+```sh
+chimeraforge replay tenants examples/replay/tenants.json
+```
+
+```python
+from chimeraforge.replay import replay_tenants
+
+result = replay_tenants("examples/replay/tenants.json")
+print(result["weighted_fair"]["dispatch_order"])  # ['b1', 'b2', 'a1', 'b3']
+```
+
+Provide positive `workers` and a positive observation horizon `until_ms`.
+Declare each tenant's unique `id`, integer `weight` from 1 to 1,024 and
+nonnegative `min_completed` target. Requests use the queue simulator's
+unique IDs, ordered arrival times and positive service samples. Add the
+`tenant` and absolute `deadline_ms` at or after arrival. All requests
+must arrive before the horizon. This comparison uses unbounded waiting
+space and no cancellations, preemption or work sharing.
+
+At each boundary free completed workers, enqueue all arrivals, then dispatch.
+FIFO follows input order. Weighted admission assigns each arrival an exact
+virtual finish value. Start with the greater of its tenant's previous value
+and the last value dispatched globally (both initially zero), then add
+service milliseconds divided by weight. Prefer lower values and break ties
+by input order. Keep the virtual clock across idle periods. This policy
+uses supplied job sizes, so inaccurate service estimates can change order.
+
+Minimum completions and deadlines are evaluation targets. Neither controls
+priority. Count a finish exactly at the horizon and allow no new starts there.
+Service includes partial work through the horizon, summed across workers.
+An unfinished job with a deadline at or before the horizon has missed it.
+Later deadlines on unfinished jobs are pending, with `deadline_missed` null.
+Completed jobs are on time if they finish at or before their deadline.
+
+In the [saturated example](../examples/replay/tenants.json), FIFO finishes
+only A's four requests. Weighting gives A one completion and B three. B's
+three deadline misses disappear, but both schedules leave C completely
+unserved. The tenant table includes C and its unmet minimum.
