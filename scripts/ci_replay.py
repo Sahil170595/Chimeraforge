@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from chimeraforge.replay import (
+    replay_acceptance,
     replay_tenants,
     replay_batching,
     replay_pools,
@@ -69,6 +70,12 @@ def main() -> None:
     assert tenants == replay_tenants(EXAMPLES / "tenants.json")
     assert tenants["weighted_fair"]["dispatch_order"] == ["b1", "b2", "a1", "b3"]
     assert [r["deadline_misses"] for r in tenants["fifo"]["tenants"]] == [0, 3, 1]
+
+    acceptance = run("acceptance")
+    assert acceptance == replay_acceptance(EXAMPLES / "acceptance.json")
+    steps = replay_acceptance(EXAMPLES.parent / "speculation/steps.json")
+    assert acceptance["positions"] == steps["positions"]
+    assert [r["accepted"] for r in acceptance["positions"]] == [4, 3, 1, 1]
 
 
 if __name__ == "__main__":

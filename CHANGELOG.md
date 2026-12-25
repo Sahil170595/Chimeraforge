@@ -5,6 +5,17 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.134.0] - 2026-12-25
+
+### Added
+
+- `chimeraforge replay acceptance TRACE.json` and
+  `chimeraforge.replay.replay_acceptance` count actual proposed and accepted
+  prefixes. Use variable-depth steps or versioned vLLM counter snapshots.
+- [Serving replay](docs/serving-replay.md) includes a pinned native counter
+  capture, matching raw drafts and regeneration instructions. Counter resets
+  and windows without identifiable denominators fail explicitly.
+
 ## [0.133.0] - 2026-12-25
 
 ### Added

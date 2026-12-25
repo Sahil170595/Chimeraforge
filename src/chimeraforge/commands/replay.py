@@ -10,6 +10,7 @@ import typer
 
 from chimeraforge.replay import (
     ReplayError,
+    replay_acceptance,
     replay_tenants,
     replay_batching,
     replay_pools,
@@ -71,3 +72,9 @@ def batching(trace: Path) -> None:
 def tenants(trace: Path) -> None:
     """Compare tenant service, minimum completions and deadline misses."""
     _run(replay_tenants, trace)
+
+
+@replay_app.command("acceptance")
+def acceptance(trace: Path) -> None:
+    """Measure accepted speculative prefixes from draft steps or vLLM counters."""
+    _run(replay_acceptance, trace)

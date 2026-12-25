@@ -315,3 +315,53 @@ In the [saturated example](../examples/replay/tenants.json), FIFO finishes
 only A's four requests. Weighting gives A one completion and B three. B's
 three deadline misses disappear, but both schedules leave C completely
 unserved. The tenant table includes C and its unmet minimum.
+
+## Acceptance by draft position
+
+```sh
+chimeraforge replay acceptance examples/replay/acceptance.json
+chimeraforge replay acceptance examples/speculation/steps.json
+```
+
+```python
+from chimeraforge.replay import replay_acceptance
+
+stats = replay_acceptance("examples/speculation/steps.json")
+print([r["accepted"] for r in stats["positions"]])  # [4, 3, 1, 1]
+```
+
+In [steps/v1](../examples/speculation/steps.json), each record specifies the
+number of proposed tokens (1–1,024) and the length of the matching prefix
+(0 through proposed). Exclude corrections and bonus tokens. At position
+`i` starting at one, survival is the fraction of drafts accepting at least
+`i` tokens **among those proposing at least that many**. Short drafts leave
+later denominators. These are observed prefix fractions, not conditional
+next-token probabilities.
+
+The [vllm/0.11.2 example](../examples/replay/acceptance.json) uses exactly two
+ordered snapshots in `records`. Each contains a Unix timestamp `at_ms` and
+the native Prometheus sample names, labels and values for draft count,
+draft tokens, accepted tokens and accepted tokens per zero-based position.
+Include both `_total` and `_created` samples for one model and engine.
+Only full-depth windows identify the per-position denominators from these
+counters. If the difference in draft tokens differs from the draft count
+difference times depth, supply the raw steps. Negative deltas, changed
+creation times, mixed labels and inconsistent totals fail. Counters that
+reset and recover with identical creation metadata cannot be distinguished.
+
+### Reproduce the counter capture
+
+Captured 2026-12-25 using the
+[pinned vLLM counter implementation](https://github.com/vllm-project/vllm/blob/275de34170654274616082721348b7edd9741d32/vllm/v1/spec_decode/metrics.py)
+and its [model and engine labels](https://github.com/vllm-project/vllm/blob/275de34170654274616082721348b7edd9741d32/vllm/v1/metrics/loggers.py).
+Download that revision's raw `metrics.py` and run from the repository root.
+
+```sh
+uv run --no-project --python 3.11 --with prometheus-client==0.23.1 python scripts/capture_vllm_acceptance.py /path/to/metrics.py
+```
+
+The generator checks the source SHA-256 and loads the original counter
+classes without initializing an inference engine. It records one warmup
+draft before the window and the five synthetic steps inside it. Repeated
+captures have fresh timestamps. The count deltas stay the same, measuring
+the counter interface only. No inference or throughput claim follows.
