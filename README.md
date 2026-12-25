@@ -40,7 +40,7 @@ checks a saved plan against a supplied NVIDIA CSV without a local GPU query.
 
 Give it a model -- a size class, a Hugging Face repo, an Ollama tag, or manual overrides for an unreleased model -- and it searches the (model x quantization x backend x GPU count x tensor/pipeline parallelism) space against VRAM, quality, latency, cost, energy, and an opt-in safety gate, then hands back the cheapest config that meets your SLO.
 
-**35 commands, one tool:** `plan` - `check` - `bundle` - `weightspace` - `study` - `serving` - `deploy` - `deploy-verify` - `deploy-inspect` - `inventory-check` - `suggest` - `measure` - `workload` - `monitor` - `monitor-fleet` - `monitor-fleet-exporter` - `validate` - `doctor` - `contribute` - `catalog` - `safety` - `bench` - `trace` - `trace-fleet` - `trace-fleet-campaign` - `trace-campaign` - `trace-envelope` - `score` - `gate` - `eval` - `compare` - `refit` - `report` - `mcp` - `serve`.
+**36 commands, one tool:** `plan` - `check` - `bundle` - `weightspace` - `replay` - `study` - `serving` - `deploy` - `deploy-verify` - `deploy-inspect` - `inventory-check` - `suggest` - `measure` - `workload` - `monitor` - `monitor-fleet` - `monitor-fleet-exporter` - `validate` - `doctor` - `contribute` - `catalog` - `safety` - `bench` - `trace` - `trace-fleet` - `trace-fleet-campaign` - `trace-campaign` - `trace-envelope` - `score` - `gate` - `eval` - `compare` - `refit` - `report` - `mcp` - `serve`.
 
 The empirical corpus traces to Technical Reports TR108-TR137 (~204,000 real measurements on consumer GPUs). See the [CHANGELOG](CHANGELOG.md) for the full feature history.
 
@@ -88,10 +88,10 @@ pip install "chimeraforge[all]"       # everything
 
 ChimeraForge 0.82.0 and later require Python 3.11+. The current `eval` and `dev` extras require `filelock>=4.3.0,<5`. The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
 
-**Release scope.** Chimeraforge 0.126.0 ranks verified recipient and materialized checkpoint candidates under explicit memory, startup and task-quality constraints.
+**Release scope.** Chimeraforge 0.127.0 budgets live KV pages across overlapping requests with shared prefixes.
 
 ```bash
-pip install "chimeraforge[mcp]==0.126.0"
+pip install "chimeraforge[mcp]==0.127.0"
 ```
 
 **Inventory arithmetic (since 0.77.0):** `inventory-check` and async `api.check_inventory` check all original ordered GPU selectors and reported-free memory against a saved per-GPU batch-one baseline. Every result keeps `deployment_ready: null`; MIG status and UUIDs do not establish physical independence, allocation or runtime fit. See the [complete inventory contract](docs/inventory-check.md).
@@ -99,6 +99,15 @@ pip install "chimeraforge[mcp]==0.126.0"
 **Secure monitoring (since 0.78.0):** verified HTTPS, named-environment bearer and optional client certificates now cover standalone/saved/fleet metrics and every metadata bracket. Credentials stay runtime-only and per endpoint. See [secure monitoring](docs/secure-monitoring.md).
 
 ## Quickstart
+
+For offline serving simulations, see [serving replay](docs/serving-replay.md).
+Each example runs on a CPU and prints a JSON report using the same operation as
+the Python package `chimeraforge.replay`.
+
+```bash
+# Count shared full KV pages and private tails across overlapping lifetimes.
+chimeraforge replay prefix-pages examples/replay/prefix-pages.json
+```
 
 ```bash
 # Plan a registry size class on your GPU
@@ -236,6 +245,14 @@ Exposes five tools: `chimeraforge_plan` (the full gate search), `chimeraforge_su
 ### `weightspace`
 
 Verify a local weight-space artifact with `chimeraforge weightspace verify MANIFEST`. Use `weightspace footprint MANIFEST` to estimate transfer, staging and target tensor bytes, including shared-base cache savings. With `chimeraforge[weightspace]`, `weightspace admit-adapter` checks an ordinary PEFT LoRA adapter against a pinned local base. Use `weightspace stage MANIFEST DESTINATION` to create a verified offline runtime directory. Run `weightspace verify-recipient MANIFEST --text "example"` to check an independently executable linear classifier and its ordered labels. The installed Python library reads the same versioned manifest and checks every file against its declared size and digest. [Library and wire format](docs/weightspace.md)
+
+### `replay`
+
+`chimeraforge replay prefix-pages TRACE.json` estimates peak live KV bytes
+from request starts, appends and releases. Complete matching prefixes share
+pages within a namespace, model and adapter. Partial pages stay private.
+Compare shared and private peaks using the
+[worked trace and Python API](docs/serving-replay.md).
 
 ### `plan` -- predictive capacity planner
 
@@ -731,7 +748,7 @@ for an explicit finite run. Its receipt qualifies the captured original-populati
 observation after cleanup; default clean exit remains a lifecycle result.
 
 Chimeraforge 0.92.0 adds a loopback service with one sequential native window
-per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.126.0"`.
+per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.127.0"`.
 Since 0.99.0, the same loopback listener adds GET/HEAD `/readyz`
 for cache freshness, separately from native fleet qualification. See
 [readiness responses](docs/fleet-exporter.md#cache-readiness).
@@ -911,7 +928,7 @@ inputs or be written into quarantine; their endpoint URLs omit credentials/query
 
 #### Signed v2 contributions and private replay (since 0.65.0)
 
-Install the optional signing extra: `pip install "chimeraforge[sign]==0.126.0"`.
+Install the optional signing extra: `pip install "chimeraforge[sign]==0.127.0"`.
 Use a current saved PlanBenchmark receipt and your Ed25519 key files:
 
 ```bash
