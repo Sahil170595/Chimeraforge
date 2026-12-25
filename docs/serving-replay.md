@@ -365,3 +365,49 @@ classes without initializing an inference engine. It records one warmup
 draft before the window and the five synthetic steps inside it. Repeated
 captures have fresh timestamps. The count deltas stay the same, measuring
 the counter interface only. No inference or throughput claim follows.
+
+## Draft depth under a memory budget
+
+```sh
+chimeraforge replay draft-budget examples/replay/draft-budget.json
+```
+
+```python
+from chimeraforge.replay import replay_draft_budget
+
+choice = replay_draft_budget("examples/replay/draft-budget.json")
+print(choice["best_depth"])  # 2
+```
+
+Provide the `target` and `draft` identifiers, resident `target_bytes`,
+incremental `draft_bytes` and the total `available_bytes` for this pair.
+Embed the preceding acceptance input as an object in `acceptance`. Use the
+same actual pair, tokenizer, traffic and hardware conditions for all samples.
+The draft label and raw-step target label are caller declarations. For
+vLLM input, `target` must equal the `model_name` alias across both
+snapshots. An alias cannot establish which checkpoint was loaded. The
+report records each label's source and binds the input and the acceptance
+sample by SHA-256.
+
+Supply consecutive depths 0 through K in `costs`. At each depth, measure
+the full serial draft cost `draft_ns` and target cost `verify_ns` per
+cycle. At depth zero, set draft cost to zero and use a single ordinary
+target step. Supply peak additional `scratch_bytes` including KV, temporary
+buffers and runtime overhead at each depth. The target stays resident.
+Positive depths also require the draft. The memory test assumes one
+common pool, with shared allocations counted just once.
+
+Every observed draft must propose at least K tokens. Truncate its matched
+prefix to each depth and add one target correction or bonus token. For
+N observations, `emitted_tokens` is N plus the sum of accepted position
+counts through that depth. `expected_tokens` divides this by N. The
+estimated nanoseconds per emitted token equal total cycle time divided
+by expected tokens. This assumes unchanged prefix behavior under
+truncation, no stops or end effects and no overlap between stages.
+
+Choose the feasible depth with the lowest exact cost ratio, breaking ties
+toward smaller depth. A null result means no tested depth fits. The
+[synthetic example](../examples/replay/draft-budget.json) emits 12 tokens
+over five cycles at depth two, about 58.33 ns per token. Depth four emits
+14 but costs 75 ns per token. Cutting the budget to 920 bytes leaves
+only target-only decoding feasible.

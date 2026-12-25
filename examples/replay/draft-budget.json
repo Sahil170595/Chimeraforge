@@ -1,0 +1,24 @@
+{
+  "target": "target@1",
+  "draft": "draft@1",
+  "target_bytes": 800,
+  "draft_bytes": 120,
+  "available_bytes": 1024,
+  "acceptance": {
+    "source": "steps/v1",
+    "records": [
+      {"proposed": 4, "accepted": 4},
+      {"proposed": 4, "accepted": 2},
+      {"proposed": 4, "accepted": 2},
+      {"proposed": 4, "accepted": 1},
+      {"proposed": 4, "accepted": 0}
+    ]
+  },
+  "costs": [
+    {"depth": 0, "draft_ns": 0, "verify_ns": 100, "scratch_bytes": 16},
+    {"depth": 1, "draft_ns": 10, "verify_ns": 105, "scratch_bytes": 24},
+    {"depth": 2, "draft_ns": 20, "verify_ns": 120, "scratch_bytes": 32},
+    {"depth": 3, "draft_ns": 30, "verify_ns": 145, "scratch_bytes": 48},
+    {"depth": 4, "draft_ns": 40, "verify_ns": 170, "scratch_bytes": 64}
+  ]
+}

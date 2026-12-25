@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from chimeraforge.replay import (
+    replay_draft_budget,
     replay_acceptance,
     replay_tenants,
     replay_batching,
@@ -76,6 +77,11 @@ def main() -> None:
     steps = replay_acceptance(EXAMPLES.parent / "speculation/steps.json")
     assert acceptance["positions"] == steps["positions"]
     assert [r["accepted"] for r in acceptance["positions"]] == [4, 3, 1, 1]
+
+    budget = run("draft-budget")
+    assert budget == replay_draft_budget(EXAMPLES / "draft-budget.json")
+    assert budget["best_depth"] == 2
+    assert [r["emitted_tokens"] for r in budget["curve"]] == [5, 9, 12, 13, 14]
 
 
 if __name__ == "__main__":

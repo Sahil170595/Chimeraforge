@@ -10,6 +10,7 @@ import typer
 
 from chimeraforge.replay import (
     ReplayError,
+    replay_draft_budget,
     replay_acceptance,
     replay_tenants,
     replay_batching,
@@ -78,3 +79,9 @@ def tenants(trace: Path) -> None:
 def acceptance(trace: Path) -> None:
     """Measure accepted speculative prefixes from draft steps or vLLM counters."""
     _run(replay_acceptance, trace)
+
+
+@replay_app.command("draft-budget")
+def draft_budget(trace: Path) -> None:
+    """Choose a draft depth from measured costs, prefix survival and memory."""
+    _run(replay_draft_budget, trace)

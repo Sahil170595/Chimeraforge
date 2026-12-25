@@ -88,10 +88,10 @@ pip install "chimeraforge[all]"       # everything
 
 ChimeraForge 0.82.0 and later require Python 3.11+. The current `eval` and `dev` extras require `filelock>=4.3.0,<5`. The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
 
-**Release scope.** Chimeraforge 0.134.0 measures speculative acceptance at each draft position.
+**Release scope.** Chimeraforge 0.135.0 selects a speculative depth under a memory budget.
 
 ```bash
-pip install "chimeraforge[mcp]==0.134.0"
+pip install "chimeraforge[mcp]==0.135.0"
 ```
 
 **Inventory arithmetic (since 0.77.0):** `inventory-check` and async `api.check_inventory` check all original ordered GPU selectors and reported-free memory against a saved per-GPU batch-one baseline. Every result keeps `deployment_ready: null`; MIG status and UUIDs do not establish physical independence, allocation or runtime fit. See the [complete inventory contract](docs/inventory-check.md).
@@ -114,6 +114,7 @@ chimeraforge replay queue examples/replay/queue.json
 chimeraforge replay batching examples/replay/batching.json
 chimeraforge replay tenants examples/replay/tenants.json
 chimeraforge replay acceptance examples/replay/acceptance.json
+chimeraforge replay draft-budget examples/replay/draft-budget.json
 ```
 
 ```bash
@@ -288,6 +289,10 @@ and service time, including tenants receiving zero service.
 `chimeraforge replay acceptance TRACE.json` measures speculative prefix
 survival from raw draft steps or two vLLM 0.11.2 counter snapshots.
 Each position reports its own proposed and accepted sample counts.
+
+`chimeraforge replay draft-budget TRACE.json` compares speculative depths
+against target-only decoding using observed prefix survival, per-depth costs
+and memory. A depth of zero selects the target alone.
 
 ### `plan` -- predictive capacity planner
 
@@ -783,7 +788,7 @@ for an explicit finite run. Its receipt qualifies the captured original-populati
 observation after cleanup; default clean exit remains a lifecycle result.
 
 Chimeraforge 0.92.0 adds a loopback service with one sequential native window
-per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.134.0"`.
+per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.135.0"`.
 Since 0.99.0, the same loopback listener adds GET/HEAD `/readyz`
 for cache freshness, separately from native fleet qualification. See
 [readiness responses](docs/fleet-exporter.md#cache-readiness).
@@ -963,7 +968,7 @@ inputs or be written into quarantine; their endpoint URLs omit credentials/query
 
 #### Signed v2 contributions and private replay (since 0.65.0)
 
-Install the optional signing extra: `pip install "chimeraforge[sign]==0.134.0"`.
+Install the optional signing extra: `pip install "chimeraforge[sign]==0.135.0"`.
 Use a current saved PlanBenchmark receipt and your Ed25519 key files:
 
 ```bash
