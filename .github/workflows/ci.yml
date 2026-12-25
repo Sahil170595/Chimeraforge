@@ -70,8 +70,7 @@ jobs:
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
-    # Windows setup and native deployment checks share the full-suite budget.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 20 || 15 }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -158,18 +157,11 @@ jobs:
     needs: build
     name: installed distributions (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.timeout }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            timeout: 15
-          # Windows has used over 14 minutes before the finite exporter probes.
-          - os: windows-latest
-            timeout: 18
-          - os: macos-latest
-            timeout: 15
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

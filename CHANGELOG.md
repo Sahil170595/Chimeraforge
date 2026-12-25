@@ -5,6 +5,17 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.128.0] - 2026-12-25
+
+### Added
+
+- Compare tested cache sizes with `chimeraforge replay prefix-cache TRACE.json`
+  or `chimeraforge.replay.replay_prefix_cache`. Each starts cold and replays
+  the same ordered requests, counting exact reusable prefix pages, evictions
+  and recomputed tokens. Optionally price that work in nanoseconds per token.
+- [Serving replay](docs/serving-replay.md) includes a worked eviction trace
+  and explains how to interpret token and page hit rates and capacity ties.
+
 ## [0.127.0] - 2026-12-25
 
 ### Replay live prefix memory

@@ -55,6 +55,12 @@ Dependabot updates the uv lock and immutable Action references. The separate dai
 `Dependency drift` workflow deliberately resolves supported ranges against the
 current index, runs the full suite and SDK calls, and audits that environment.
 
+Allow 30 minutes per full-suite matrix job, installed-distribution job and
+dependency drift run. The [December drift run](https://github.com/Sahil170595/Chimeraforge/actions/runs/51817453864/job/160196367060)
+reported 6,523 passing tests in 838 seconds before the 15-minute job limit
+cancelled the SDK step and skipped the audit. The extended job budget keeps
+the audit and all operating systems, interpreter versions and probes required.
+
 The build job creates one wheel and one sdist. Linux, Windows and macOS acceptance
 install the wheel with hash-locked dependencies into a fresh temporary environment,
 outside the checkout. They also rebuild the sdist and repeat acceptance in another

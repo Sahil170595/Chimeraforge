@@ -1,0 +1,14 @@
+{
+  "page_tokens": 2,
+  "bytes_per_token": 16,
+  "policy": "lru",
+  "capacities_pages": [0, 1, 2, 3, 4],
+  "recompute_ns_per_token": 7,
+  "requests": [
+    {"namespace": "shared", "model": "base@1", "adapter": null, "tokens": [1, 2, 3, 4, 5]},
+    {"namespace": "shared", "model": "base@1", "adapter": null, "tokens": [1, 2, 3, 4, 5]},
+    {"namespace": "shared", "model": "base@1", "adapter": null, "tokens": [1, 2, 9, 8]},
+    {"namespace": "shared", "model": "base@1", "adapter": null, "tokens": [1, 2, 3, 4]},
+    {"namespace": "shared", "model": "base@1", "adapter": null, "tokens": [5]}
+  ]
+}
