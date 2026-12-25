@@ -10,6 +10,7 @@ import typer
 
 from chimeraforge.replay import (
     ReplayError,
+    replay_pair,
     replay_draft_budget,
     replay_acceptance,
     replay_tenants,
@@ -85,3 +86,9 @@ def acceptance(trace: Path) -> None:
 def draft_budget(trace: Path) -> None:
     """Choose a draft depth from measured costs, prefix survival and memory."""
     _run(replay_draft_budget, trace)
+
+
+@replay_app.command("pair")
+def pair(trace: Path) -> None:
+    """Benchmark two pinned CPU language models against target-only greedy decoding."""
+    _run(replay_pair, trace)

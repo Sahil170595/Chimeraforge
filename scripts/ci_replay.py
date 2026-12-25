@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from chimeraforge.replay import (
+    replay_pair,
     replay_draft_budget,
     replay_acceptance,
     replay_tenants,
@@ -82,6 +83,23 @@ def main() -> None:
     assert budget == replay_draft_budget(EXAMPLES / "draft-budget.json")
     assert budget["best_depth"] == 2
     assert [r["emitted_tokens"] for r in budget["curve"]] == [5, 9, 12, 13, 14]
+
+    pair = run("pair")
+    sdk = replay_pair(EXAMPLES / "pair.json")
+    for report in (pair, sdk):
+        timing = report.pop("timing")
+        assert len(timing["target"]["samples_ns"]) == len(timing["speculative"]["samples_ns"]) == 7
+        assert timing["speedup"] == timing["target"]["p50_ns"] / timing["speculative"]["p50_ns"]
+    assert pair == sdk and pair["greedy_agreement"]
+    assert (pair["accepted"], pair["proposed"]) == (14, 19)
+    assert [r["target_tokens"] for r in pair["prompts"]] == [
+        [7, 10, 1],
+        [8, 10, 1],
+        [8, 10, 1],
+        [9, 10, 1],
+        [5, 8, 10, 1],
+        [6, 9, 10, 1],
+    ]
 
 
 if __name__ == "__main__":

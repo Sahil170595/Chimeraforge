@@ -1,6 +1,7 @@
 """Offline serving simulations from explicit local traces."""
 
 from ._input import ReplayError
+from .pair import replay_pair
 from .budget import replay_draft_budget
 from .acceptance import replay_acceptance
 from .tenants import replay_tenants
@@ -13,6 +14,7 @@ from .residency import replay_residency, stored_adapter
 
 __all__ = [
     "ReplayError",
+    "replay_pair",
     "replay_draft_budget",
     "replay_acceptance",
     "replay_tenants",

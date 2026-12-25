@@ -411,3 +411,103 @@ toward smaller depth. A null result means no tested depth fits. The
 over five cycles at depth two, about 58.33 ns per token. Depth four emits
 14 but costs 75 ns per token. Cutting the budget to 920 bytes leaves
 only target-only decoding feasible.
+
+## CPU pair benchmark
+
+```sh
+python -m pip install "chimeraforge[weightspace]"
+chimeraforge replay pair examples/replay/pair.json
+```
+
+```python
+from chimeraforge.replay import replay_pair
+
+report = replay_pair("examples/replay/pair.json")
+print(report["greedy_agreement"], report["accepted"], report["proposed"])  # True 14 19
+print(report["timing"]["speedup"])  # Measured on this host
+```
+
+The [reference pair](../examples/replay/pair.json) contains two trained
+finite-context neural language models and six prompts. No model server,
+download or GPU is involved. Reproduce the checkpoints from the synthetic
+training corpus and fixed seeds in [the training script](../scripts/train_replay_pair.py).
+The fixture was generated on 2026-12-25 with CPython 3.11 and NumPy 2.4.6.
+
+```sh
+uv run --no-project --python 3.11 --with numpy==2.4.6 python scripts/train_replay_pair.py
+```
+
+The script trains a three-token, 12-hidden-unit target and a one-token,
+four-hidden-unit draft with full-batch cross-entropy gradients. The corpus
+makes the next action depend on both color and animal. The draft sees only
+the animal. For example, after “blue fox” it proposes “runs” where the
+target predicts “sleeps”. The disagreement exercises correction. The final
+output tokens must still agree with target-only decoding.
+
+### Using your own checkpoints
+
+Put `target` and `draft` in the trace as separate objects, each containing a
+`model` and `sha256` of that model. The checksum covers the original JSON
+values including the tokenizer. Use the following calculation before shipping
+your weights. This verifies file contents against the supplied digest. Obtain
+the expected digest separately when establishing trust.
+
+```python
+import hashlib
+import json
+
+def checkpoint(model):
+    raw = json.dumps(model, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return {"sha256": hashlib.sha256(raw.encode()).hexdigest(), "model": model}
+```
+
+The supported model format is `tiny-mlp/v1`. Specify these fields exactly.
+
+| Field | Value |
+| --- | --- |
+| `format` | `tiny-mlp/v1` |
+| `tokenizer` | Ordered `tokens` list of 3–256 unique labels plus distinct in-range `bos_id` and `eos_id` |
+| `input` | Nested array with shape [context, vocabulary, hidden] |
+| `bias` | Hidden bias vector |
+| `output` | Nested array with shape [hidden, vocabulary] |
+| `output_bias` | Vocabulary bias vector |
+
+Both tokenizers must be identical. Contexts may differ (1–64 tokens),
+as may hidden widths (1–128 units). Parameters are finite JSON numbers
+of magnitude at most 1,000,000 loaded as float64. For each next-token
+prediction, take the context suffix and pad on the left with BOS. Sum one
+input vector per position, add the hidden bias and apply tanh. Multiply by
+the output matrix and add the vocabulary bias. Exclude BOS and choose the
+lowest ID among equal maximum scores.
+
+Supply `prompts` with unique `id` values and nonempty `tokens` arrays of
+ordinary token IDs, excluding BOS and EOS. Use `depth` from 1 to 32,
+`max_new_tokens` from 1 to 512 and `repeats` from 1 to 50. A depth chosen
+by `draft-budget` is one candidate to benchmark. Reduce the workload if
+the conservative bound exceeds 250,000 next-token evaluations or 100
+million hidden operations. The bound assumes a new speculative cycle
+per output token, including one untimed warmup for each mode. Each
+next-token evaluation counts hidden width times context plus hidden
+width times vocabulary.
+
+### Reading the measurement
+
+The draft proposes up to the selected depth or remaining output limit,
+stopping at EOS. The target scores the proposed prefixes in one CPU batch.
+Accept the longest matching prefix. On mismatch emit the target correction.
+If all agree, add one target bonus when space remains. Generation stops on
+EOS (included in the output) or the token cap. Compare **every** emitted
+token against an independent target-only greedy loop. Check
+`greedy_agreement` before interpreting performance. The embedded
+`acceptance` report counts proposals once per workload, excluding target
+corrections and bonuses. The two tensor byte totals exclude scratch,
+Python objects and runtime memory.
+
+Each nanosecond sample times the complete prompt population in order,
+including token generation and step recording. The clock excludes loading
+and validation. Alternate which mode goes first after warmup. Inspect raw
+samples and nearest-rank p50 and p95. Speedup divides target-only p50 by
+speculative p50, so values below one report a slowdown. Results describe
+this CPU, NumPy runtime and workload only. The tiny fixture checks the
+algorithm and can be slower with a draft. It cannot predict performance
+of larger models or GPU kernels.
