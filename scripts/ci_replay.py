@@ -5,7 +5,12 @@ from pathlib import Path
 import subprocess
 import sys
 
-from chimeraforge.replay import replay_pools, replay_prefix_cache, replay_prefix_pages
+from chimeraforge.replay import (
+    replay_pools,
+    replay_prefix_cache,
+    replay_prefix_pages,
+    replay_residency,
+)
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples/replay"
 
@@ -39,6 +44,12 @@ def main() -> None:
     assert pools["timeline"][1]["reason"] == "adapter_fragmentation"
     assert pools["timeline"][5]["status"] == "aborted"
     assert pools["timeline"][-1]["kv_pages"] == 0
+
+    residency = run("residency")
+    assert residency == replay_residency(EXAMPLES / "residency.json")
+    assert [row["best_pins"] for row in residency["budgets"]] == [["hot"], []]
+    assert residency["budgets"][0]["policies"][1]["read_bytes"] == 31
+    assert residency["budgets"][0]["policies"][1]["transfer_ns"] is None
 
 
 if __name__ == "__main__":

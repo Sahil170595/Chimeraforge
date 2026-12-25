@@ -8,7 +8,13 @@ from pathlib import Path
 
 import typer
 
-from chimeraforge.replay import ReplayError, replay_pools, replay_prefix_cache, replay_prefix_pages
+from chimeraforge.replay import (
+    ReplayError,
+    replay_pools,
+    replay_prefix_cache,
+    replay_prefix_pages,
+    replay_residency,
+)
 
 replay_app = typer.Typer(help="Simulate serving policies on local traces.", no_args_is_help=True)
 
@@ -38,3 +44,9 @@ def prefix_cache(trace: Path) -> None:
 def pools(trace: Path) -> None:
     """Check joint KV page and adapter slot admission and fragmentation."""
     _run(replay_pools, trace)
+
+
+@replay_app.command("residency")
+def residency(trace: Path) -> None:
+    """Compare adapter pin sets with LRU over a series of memory budgets."""
+    _run(replay_residency, trace)

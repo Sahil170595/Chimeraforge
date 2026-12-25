@@ -5,6 +5,18 @@ All notable changes to ChimeraForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.130.0] - 2026-12-25
+
+### Added
+
+- `chimeraforge replay residency TRACE.json` and
+  `chimeraforge.replay.replay_residency` select the tested pin set with the
+  fewest cold bytes per memory budget. Inspect preloads, tenant misses,
+  eviction order, model switches, staged bypasses and unknown transfer costs.
+- `chimeraforge.replay.stored_adapter` uses a verified store inventory and
+  admitted adapter to distinguish resident tensor bytes from cold reads.
+  [Serving replay](docs/serving-replay.md) walks through the decision.
+
 ## [0.129.0] - 2026-12-25
 
 ### Added

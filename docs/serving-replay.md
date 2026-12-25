@@ -141,3 +141,49 @@ In [the example](../examples/replay/pools.json), A exactly fills the
 64-byte slots are free. C and D can share one slot and one complete page.
 D's growth would exceed the three-page limit, so it aborts. After A
 leaves, C can grow and has 16 bytes of unused KV and 32 bytes of slot padding.
+
+## Adapter residency across requests
+
+```sh
+chimeraforge replay residency examples/replay/residency.json
+```
+
+```python
+from chimeraforge.replay import replay_residency
+
+result = replay_residency("examples/replay/residency.json")
+print([budget["best_pins"] for budget in result["budgets"]])  # [['hot'], []]
+```
+
+In the [worked trace](../examples/replay/residency.json), the hot adapter
+alternates with a second adapter that has a short burst of consecutive uses.
+With four persistent bytes, LRU reads 44 bytes. Pinning the hot adapter
+reads 31, even charging for the initial preload. Eight bytes fit both and
+LRU reads only 17. Four model switches occur. This simulation keeps the
+adapter pool across base changes and excludes base loading and execution.
+
+Each `variant` references a unique ID in `variants`. Use immutable identities
+and scope IDs by tenant where sharing is forbidden. Supply its model, resident
+`tensor_bytes`, `cold_transfer_bytes` and a measured per-load `transfer_ns`
+or null. To populate one row from a verified local store, call
+`chimeraforge.replay.stored_adapter(store, manifest_sha256, admission, transfer_ns=None)`.
+Pass an `admit_adapter` result. The helper rehashes the store, requires the
+stored variant to contain the admitted base, adapter and configuration
+objects, and prices a cold read of the adapter and configuration only.
+Every load with missing time increments `unpriced_loads` and makes the total
+`transfer_ns` null. The partial sum remains in `known_transfer_ns`.
+
+For each distinct nonnegative budget in `budgets_bytes`, the first policy
+is unpinned LRU. Optionally test distinct nonempty sets of variant IDs
+in `pin_sets` (use an empty list for LRU alone). All pins load up front.
+Oversized pin sets are marked infeasible. Demand misses use the remaining
+space, evicting in LRU order until the adapter fits. If even an empty
+unpinned region is too small, serve the request using a separate transient
+staging buffer and leave the cache untouched. The declared `staging_bytes`
+must fit any single adapter and is additional to each persistent budget.
+`tenant_misses` excludes preloads, while `loads` and `read_bytes` include them.
+
+The selected feasible policy minimizes total cold read bytes. Ties favor
+fewer loads, then fewer pins, then sorted pin IDs in lexicographical order.
+This choice does not optimize latency. At most 256 budget-policy pairs and
+250,000 combined requests and preloads are allowed, counting every pair.

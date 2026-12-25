@@ -92,3 +92,51 @@ def test_wrong_base_digest(tmp_path):
     path, _ = fixture(tmp_path)
     with pytest.raises(ManifestError, match="SHA-256"):
         admit(path, tmp_path, "0" * 64)
+
+
+def test_stored_adapter_load_sizes_exclude_the_resident_base(tmp_path):
+    from chimeraforge.replay import ReplayError, stored_adapter
+    from chimeraforge.weightspace import add_variant
+
+    base, pin = fixture(tmp_path)
+    admission = admit(base, tmp_path, pin)
+    store = tmp_path / "variants.db"
+    manifest = tmp_path / "manifest.json"
+    members = []
+    for path, role in [
+        (base, "base"),
+        (tmp_path / "adapter_model.safetensors", "adapter"),
+        (tmp_path / "adapter_config.json", "config"),
+    ]:
+        raw = path.read_bytes()
+        members.append(
+            dict(
+                path=path.name,
+                role=role,
+                size_bytes=len(raw),
+                sha256=hashlib.sha256(raw).hexdigest(),
+                phases=["load"],
+            )
+        )
+    data = dict(
+        schema="weightspace-manifest/v1",
+        codec={"id": "example-v1", "exact": True, "parameters": {}},
+        files=members,
+        tensors=[],
+        identities={"target": admission.adapter_sha256},
+    )
+    manifest.write_text(json.dumps(data))
+    receipt = add_variant(store, manifest)
+    entry = stored_adapter(store, receipt["manifest_sha256"], admission, transfer_ns=7)
+    assert entry == {
+        "id": receipt["manifest_sha256"],
+        "model": pin,
+        "tensor_bytes": 32,
+        "cold_transfer_bytes": receipt["cold_transfer_bytes"] - base.stat().st_size,
+        "transfer_ns": 7,
+    }
+    members.pop()
+    manifest.write_text(json.dumps(data))
+    incomplete = add_variant(store, manifest)
+    with pytest.raises(ReplayError, match="objects"):
+        stored_adapter(store, incomplete["manifest_sha256"], admission, transfer_ns=None)
