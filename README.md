@@ -88,10 +88,10 @@ pip install "chimeraforge[all]"       # everything
 
 ChimeraForge 0.82.0 and later require Python 3.11+. The current `eval` and `dev` extras require `filelock>=4.3.0,<5`. The core install covers the planner and network-facing commands (`httpx` is a core dep). Registry planning and the local catalog work offline; HF/Ollama resolution or discovery needs explicit network access. `bench` / `measure` / `safety` need a running backend (Ollama, vLLM, TGI, or SGLang; `safety` supports Ollama only). Windows / macOS / Linux.
 
-**Release scope.** Chimeraforge 0.131.0 simulates finite FCFS queues from arrivals and service samples.
+**Release scope.** Chimeraforge 0.136.0 benchmarks a real local draft and target pair on CPU.
 
 ```bash
-pip install "chimeraforge[mcp]==0.131.0"
+pip install "chimeraforge[mcp]==0.136.0"
 ```
 
 **Inventory arithmetic (since 0.77.0):** `inventory-check` and async `api.check_inventory` check all original ordered GPU selectors and reported-free memory against a saved per-GPU batch-one baseline. Every result keeps `deployment_ready: null`; MIG status and UUIDs do not establish physical independence, allocation or runtime fit. See the [complete inventory contract](docs/inventory-check.md).
@@ -111,6 +111,13 @@ chimeraforge replay prefix-cache examples/replay/prefix-cache.json
 chimeraforge replay pools examples/replay/pools.json
 chimeraforge replay residency examples/replay/residency.json
 chimeraforge replay queue examples/replay/queue.json
+chimeraforge replay batching examples/replay/batching.json
+chimeraforge replay tenants examples/replay/tenants.json
+chimeraforge replay acceptance examples/replay/acceptance.json
+chimeraforge replay draft-budget examples/replay/draft-budget.json
+# The CPU benchmark needs NumPy from the weightspace extra.
+python -m pip install "chimeraforge[weightspace]==0.136.0"
+chimeraforge replay pair examples/replay/pair.json
 ```
 
 ```bash
@@ -273,6 +280,27 @@ and inspect evictions, tenant misses and measured transfer costs.
 `chimeraforge replay queue TRACE.json` simulates finite FCFS queues. Inspect
 how concurrency, waiting space and cancellations affect each request's
 start, completion and queue-inclusive latency.
+
+`chimeraforge replay batching TRACE.json` compares prefill-first FCFS with
+decode-first chunked prefill on the same prompt arrivals and measured service
+curve. Inspect per-step token allocations and queue-inclusive first-token time.
+
+`chimeraforge replay tenants TRACE.json` compares FIFO with weighted admission
+over a fixed window. Inspect each tenant's completion shortfall, deadline misses
+and service time, including tenants receiving zero service.
+
+`chimeraforge replay acceptance TRACE.json` measures speculative prefix
+survival from raw draft steps or two vLLM 0.11.2 counter snapshots.
+Each position reports its own proposed and accepted sample counts.
+
+`chimeraforge replay draft-budget TRACE.json` compares speculative depths
+against target-only decoding using observed prefix survival, per-depth costs
+and memory. A depth of zero selects the target alone.
+
+`chimeraforge replay pair TRACE.json` runs a pinned CPU language-model pair
+using `chimeraforge[weightspace]`. Compare each speculative sequence with
+target-only greedy decoding, read both timing distributions and check
+prefix acceptance. [Checkpoint format and training](docs/serving-replay.md#cpu-pair-benchmark)
 
 ### `plan` -- predictive capacity planner
 
@@ -768,7 +796,7 @@ for an explicit finite run. Its receipt qualifies the captured original-populati
 observation after cleanup; default clean exit remains a lifecycle result.
 
 Chimeraforge 0.92.0 adds a loopback service with one sequential native window
-per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.131.0"`.
+per poll. Install it with `python -m pip install "chimeraforge[exporter]==0.136.0"`.
 Since 0.99.0, the same loopback listener adds GET/HEAD `/readyz`
 for cache freshness, separately from native fleet qualification. See
 [readiness responses](docs/fleet-exporter.md#cache-readiness).
@@ -948,7 +976,7 @@ inputs or be written into quarantine; their endpoint URLs omit credentials/query
 
 #### Signed v2 contributions and private replay (since 0.65.0)
 
-Install the optional signing extra: `pip install "chimeraforge[sign]==0.131.0"`.
+Install the optional signing extra: `pip install "chimeraforge[sign]==0.136.0"`.
 Use a current saved PlanBenchmark receipt and your Ed25519 key files:
 
 ```bash

@@ -1,0 +1,19 @@
+{
+  "workers": 1,
+  "until_ms": 12,
+  "tenants": [
+    {"id": "A", "weight": 1, "min_completed": 1},
+    {"id": "B", "weight": 3, "min_completed": 2},
+    {"id": "C", "weight": 1, "min_completed": 1}
+  ],
+  "requests": [
+    {"id": "a1", "tenant": "A", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 12},
+    {"id": "a2", "tenant": "A", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 24},
+    {"id": "a3", "tenant": "A", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 36},
+    {"id": "a4", "tenant": "A", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 48},
+    {"id": "b1", "tenant": "B", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 3},
+    {"id": "b2", "tenant": "B", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 6},
+    {"id": "b3", "tenant": "B", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 12},
+    {"id": "c1", "tenant": "C", "arrival_ms": 0, "service_ms": 3, "deadline_ms": 12}
+  ]
+}

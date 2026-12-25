@@ -6,6 +6,11 @@ import subprocess
 import sys
 
 from chimeraforge.replay import (
+    replay_pair,
+    replay_draft_budget,
+    replay_acceptance,
+    replay_tenants,
+    replay_batching,
     replay_pools,
     replay_prefix_cache,
     replay_prefix_pages,
@@ -57,6 +62,44 @@ def main() -> None:
     assert queue["completed"] == 5 and queue["rejected"] == 1 and queue["cancelled"] == 2
     assert queue["requests"][3]["latency_ms"] == 7
     assert queue["timeline"][-1] == {"event": "finish", "at_ms": 15, "id": "H"}
+
+    batching = run("batching")
+    assert batching == replay_batching(EXAMPLES / "batching.json")
+    assert [r["ttft_ms"] for r in batching["fcfs"]["requests"]] == [18, 18, 17]
+    assert [r["ttft_ms"] for r in batching["chunked_prefill"]["requests"]] == [20, 9, 16]
+
+    tenants = run("tenants")
+    assert tenants == replay_tenants(EXAMPLES / "tenants.json")
+    assert tenants["weighted_fair"]["dispatch_order"] == ["b1", "b2", "a1", "b3"]
+    assert [r["deadline_misses"] for r in tenants["fifo"]["tenants"]] == [0, 3, 1]
+
+    acceptance = run("acceptance")
+    assert acceptance == replay_acceptance(EXAMPLES / "acceptance.json")
+    steps = replay_acceptance(EXAMPLES.parent / "speculation/steps.json")
+    assert acceptance["positions"] == steps["positions"]
+    assert [r["accepted"] for r in acceptance["positions"]] == [4, 3, 1, 1]
+
+    budget = run("draft-budget")
+    assert budget == replay_draft_budget(EXAMPLES / "draft-budget.json")
+    assert budget["best_depth"] == 2
+    assert [r["emitted_tokens"] for r in budget["curve"]] == [5, 9, 12, 13, 14]
+
+    pair = run("pair")
+    sdk = replay_pair(EXAMPLES / "pair.json")
+    for report in (pair, sdk):
+        timing = report.pop("timing")
+        assert len(timing["target"]["samples_ns"]) == len(timing["speculative"]["samples_ns"]) == 7
+        assert timing["speedup"] == timing["target"]["p50_ns"] / timing["speculative"]["p50_ns"]
+    assert pair == sdk and pair["greedy_agreement"]
+    assert (pair["accepted"], pair["proposed"]) == (14, 19)
+    assert [r["target_tokens"] for r in pair["prompts"]] == [
+        [7, 10, 1],
+        [8, 10, 1],
+        [8, 10, 1],
+        [9, 10, 1],
+        [5, 8, 10, 1],
+        [6, 9, 10, 1],
+    ]
 
 
 if __name__ == "__main__":

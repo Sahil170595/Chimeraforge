@@ -229,3 +229,285 @@ in trace order. `end_ms` includes every outcome. Only completions have
 service. `wait_ms` runs to the start or a queued cancellation. It is null
 for a rejection. D waits three milliseconds and spends four in service,
 so its latency is seven milliseconds.
+
+## Continuous batching
+
+```sh
+chimeraforge replay batching examples/replay/batching.json
+```
+
+```python
+from chimeraforge.replay import replay_batching
+
+policies = replay_batching("examples/replay/batching.json")
+print([r["ttft_ms"] for r in policies["chunked_prefill"]["requests"]])  # [20, 9, 16]
+```
+
+Use distinct request IDs in nondecreasing `arrival_ms` order. Give each
+a positive `prompt_tokens` count and total requested `output_tokens`.
+The final prefill step emits the first output at iteration end. Each
+additional output needs a separate decode iteration for that request.
+Total prompt tokens plus additional outputs must fit 100,000 per replay
+policy. The clock jumps over idle gaps.
+
+Set a positive `token_budget` for all prefill and decode tokens in a step.
+Supply a positive `chunk_tokens` at most that budget. Each service curve
+row gives the positive integer `duration_ms` for exactly one combination
+of total prefill and decode tokens. Supply measured times for the same
+model, hardware and load conditions. Missing shapes stop the comparison.
+The model treats all requests in a step as finishing their work together.
+It excludes variation with context length or cache state within a shape.
+
+* `fcfs` fills each step from the prompt queue first. An unfinished prompt
+  stays at the front. Even newer prompts take priority over older decodes.
+  Long bursts can therefore delay tokens after the first.
+* `chunked_prefill` prioritizes decode. Use spare budget for at most one
+  chunk per waiting prompt. Rotate unfinished prompts to the back.
+* Each decoder contributes at most one token per step. Untouched decoders
+  remain ahead of those just served. Newly completed prefills join last,
+  in allocation order. Arrivals during a step wait until its end. Simultaneous
+  arrivals enter in trace order after existing queue rotations.
+
+In the [synthetic example](../examples/replay/batching.json), the second
+prompt gets its first token at 9 ms with chunking, versus 18 ms with FCFS.
+The first prompt pays for that improvement, waiting 20 ms instead of 18.
+Request C arrives during the first iteration. Its `ttft_ms` is measured
+from that arrival, including time spent waiting to join a step. `finish_ms`
+is absolute and `latency_ms` is relative to arrival.
+
+## Tenant admission
+
+```sh
+chimeraforge replay tenants examples/replay/tenants.json
+```
+
+```python
+from chimeraforge.replay import replay_tenants
+
+result = replay_tenants("examples/replay/tenants.json")
+print(result["weighted_fair"]["dispatch_order"])  # ['b1', 'b2', 'a1', 'b3']
+```
+
+Provide positive `workers` and a positive observation horizon `until_ms`.
+Declare each tenant's unique `id`, integer `weight` from 1 to 1,024 and
+nonnegative `min_completed` target. Requests use the queue simulator's
+unique IDs, ordered arrival times and positive service samples. Add the
+`tenant` and absolute `deadline_ms` at or after arrival. All requests
+must arrive before the horizon. This comparison uses unbounded waiting
+space and no cancellations, preemption or work sharing.
+
+At each boundary free completed workers, enqueue all arrivals, then dispatch.
+FIFO follows input order. Weighted admission assigns each arrival an exact
+virtual finish value. Start with the greater of its tenant's previous value
+and the last value dispatched globally (both initially zero), then add
+service milliseconds divided by weight. Prefer lower values and break ties
+by input order. Keep the virtual clock across idle periods. This policy
+uses supplied job sizes, so inaccurate service estimates can change order.
+
+Minimum completions and deadlines are evaluation targets. Neither controls
+priority. Count a finish exactly at the horizon and allow no new starts there.
+Service includes partial work through the horizon, summed across workers.
+An unfinished job with a deadline at or before the horizon has missed it.
+Later deadlines on unfinished jobs are pending, with `deadline_missed` null.
+Completed jobs are on time if they finish at or before their deadline.
+
+In the [saturated example](../examples/replay/tenants.json), FIFO finishes
+only A's four requests. Weighting gives A one completion and B three. B's
+three deadline misses disappear, but both schedules leave C completely
+unserved. The tenant table includes C and its unmet minimum.
+
+## Acceptance by draft position
+
+```sh
+chimeraforge replay acceptance examples/replay/acceptance.json
+chimeraforge replay acceptance examples/speculation/steps.json
+```
+
+```python
+from chimeraforge.replay import replay_acceptance
+
+stats = replay_acceptance("examples/speculation/steps.json")
+print([r["accepted"] for r in stats["positions"]])  # [4, 3, 1, 1]
+```
+
+In [steps/v1](../examples/speculation/steps.json), each record specifies the
+number of proposed tokens (1–1,024) and the length of the matching prefix
+(0 through proposed). Exclude corrections and bonus tokens. At position
+`i` starting at one, survival is the fraction of drafts accepting at least
+`i` tokens **among those proposing at least that many**. Short drafts leave
+later denominators. These are observed prefix fractions, not conditional
+next-token probabilities.
+
+The [vllm/0.11.2 example](../examples/replay/acceptance.json) uses exactly two
+ordered snapshots in `records`. Each contains a Unix timestamp `at_ms` and
+the native Prometheus sample names, labels and values for draft count,
+draft tokens, accepted tokens and accepted tokens per zero-based position.
+Include both `_total` and `_created` samples for one model and engine.
+Only full-depth windows identify the per-position denominators from these
+counters. If the difference in draft tokens differs from the draft count
+difference times depth, supply the raw steps. Negative deltas, changed
+creation times, mixed labels and inconsistent totals fail. Counters that
+reset and recover with identical creation metadata cannot be distinguished.
+
+### Reproduce the counter capture
+
+Captured 2026-12-25 using the
+[pinned vLLM counter implementation](https://github.com/vllm-project/vllm/blob/275de34170654274616082721348b7edd9741d32/vllm/v1/spec_decode/metrics.py)
+and its [model and engine labels](https://github.com/vllm-project/vllm/blob/275de34170654274616082721348b7edd9741d32/vllm/v1/metrics/loggers.py).
+Download that revision's raw `metrics.py` and run from the repository root.
+
+```sh
+uv run --no-project --python 3.11 --with prometheus-client==0.23.1 python scripts/capture_vllm_acceptance.py /path/to/metrics.py
+```
+
+The generator checks the source SHA-256 and loads the original counter
+classes without initializing an inference engine. It records one warmup
+draft before the window and the five synthetic steps inside it. Repeated
+captures have fresh timestamps. The count deltas stay the same, measuring
+the counter interface only. No inference or throughput claim follows.
+
+## Draft depth under a memory budget
+
+```sh
+chimeraforge replay draft-budget examples/replay/draft-budget.json
+```
+
+```python
+from chimeraforge.replay import replay_draft_budget
+
+choice = replay_draft_budget("examples/replay/draft-budget.json")
+print(choice["best_depth"])  # 2
+```
+
+Provide the `target` and `draft` identifiers, resident `target_bytes`,
+incremental `draft_bytes` and the total `available_bytes` for this pair.
+Embed the preceding acceptance input as an object in `acceptance`. Use the
+same actual pair, tokenizer, traffic and hardware conditions for all samples.
+The draft label and raw-step target label are caller declarations. For
+vLLM input, `target` must equal the `model_name` alias across both
+snapshots. An alias cannot establish which checkpoint was loaded. The
+report records each label's source and binds the input and the acceptance
+sample by SHA-256.
+
+Supply consecutive depths 0 through K in `costs`. At each depth, measure
+the full serial draft cost `draft_ns` and target cost `verify_ns` per
+cycle. At depth zero, set draft cost to zero and use a single ordinary
+target step. Supply peak additional `scratch_bytes` including KV, temporary
+buffers and runtime overhead at each depth. The target stays resident.
+Positive depths also require the draft. The memory test assumes one
+common pool, with shared allocations counted just once.
+
+Every observed draft must propose at least K tokens. Truncate its matched
+prefix to each depth and add one target correction or bonus token. For
+N observations, `emitted_tokens` is N plus the sum of accepted position
+counts through that depth. `expected_tokens` divides this by N. The
+estimated nanoseconds per emitted token equal total cycle time divided
+by expected tokens. This assumes unchanged prefix behavior under
+truncation, no stops or end effects and no overlap between stages.
+
+Choose the feasible depth with the lowest exact cost ratio, breaking ties
+toward smaller depth. A null result means no tested depth fits. The
+[synthetic example](../examples/replay/draft-budget.json) emits 12 tokens
+over five cycles at depth two, about 58.33 ns per token. Depth four emits
+14 but costs 75 ns per token. Cutting the budget to 920 bytes leaves
+only target-only decoding feasible.
+
+## CPU pair benchmark
+
+```sh
+python -m pip install "chimeraforge[weightspace]"
+chimeraforge replay pair examples/replay/pair.json
+```
+
+```python
+from chimeraforge.replay import replay_pair
+
+report = replay_pair("examples/replay/pair.json")
+print(report["greedy_agreement"], report["accepted"], report["proposed"])  # True 14 19
+print(report["timing"]["speedup"])  # Measured on this host
+```
+
+The [reference pair](../examples/replay/pair.json) contains two trained
+finite-context neural language models and six prompts. No model server,
+download or GPU is involved. Reproduce the checkpoints from the synthetic
+training corpus and fixed seeds in [the training script](../scripts/train_replay_pair.py).
+The fixture was generated on 2026-12-25 with CPython 3.11 and NumPy 2.4.6.
+
+```sh
+uv run --no-project --python 3.11 --with numpy==2.4.6 python scripts/train_replay_pair.py
+```
+
+The script trains a three-token, 12-hidden-unit target and a one-token,
+four-hidden-unit draft with full-batch cross-entropy gradients. The corpus
+makes the next action depend on both color and animal. The draft sees only
+the animal. For example, after “blue fox” it proposes “runs” where the
+target predicts “sleeps”. The disagreement exercises correction. The final
+output tokens must still agree with target-only decoding.
+
+### Using your own checkpoints
+
+Put `target` and `draft` in the trace as separate objects, each containing a
+`model` and `sha256` of that model. The checksum covers the original JSON
+values including the tokenizer. Use the following calculation before shipping
+your weights. This verifies file contents against the supplied digest. Obtain
+the expected digest separately when establishing trust.
+
+```python
+import hashlib
+import json
+
+def checkpoint(model):
+    raw = json.dumps(model, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return {"sha256": hashlib.sha256(raw.encode()).hexdigest(), "model": model}
+```
+
+The supported model format is `tiny-mlp/v1`. Specify these fields exactly.
+
+| Field | Value |
+| --- | --- |
+| `format` | `tiny-mlp/v1` |
+| `tokenizer` | Ordered `tokens` list of 3–256 unique labels plus distinct in-range `bos_id` and `eos_id` |
+| `input` | Nested array with shape [context, vocabulary, hidden] |
+| `bias` | Hidden bias vector |
+| `output` | Nested array with shape [hidden, vocabulary] |
+| `output_bias` | Vocabulary bias vector |
+
+Both tokenizers must be identical. Contexts may differ (1–64 tokens),
+as may hidden widths (1–128 units). Parameters are finite JSON numbers
+of magnitude at most 1,000,000 loaded as float64. For each next-token
+prediction, take the context suffix and pad on the left with BOS. Sum one
+input vector per position, add the hidden bias and apply tanh. Multiply by
+the output matrix and add the vocabulary bias. Exclude BOS and choose the
+lowest ID among equal maximum scores.
+
+Supply `prompts` with unique `id` values and nonempty `tokens` arrays of
+ordinary token IDs, excluding BOS and EOS. Use `depth` from 1 to 32,
+`max_new_tokens` from 1 to 512 and `repeats` from 1 to 50. A depth chosen
+by `draft-budget` is one candidate to benchmark. Reduce the workload if
+the conservative bound exceeds 250,000 next-token evaluations or 100
+million hidden operations. The bound assumes a new speculative cycle
+per output token, including one untimed warmup for each mode. Each
+next-token evaluation counts hidden width times context plus hidden
+width times vocabulary.
+
+### Reading the measurement
+
+The draft proposes up to the selected depth or remaining output limit,
+stopping at EOS. The target scores the proposed prefixes in one CPU batch.
+Accept the longest matching prefix. On mismatch emit the target correction.
+If all agree, add one target bonus when space remains. Generation stops on
+EOS (included in the output) or the token cap. Compare **every** emitted
+token against an independent target-only greedy loop. Check
+`greedy_agreement` before interpreting performance. The embedded
+`acceptance` report counts proposals once per workload, excluding target
+corrections and bonuses. The two tensor byte totals exclude scratch,
+Python objects and runtime memory.
+
+Each nanosecond sample times the complete prompt population in order,
+including token generation and step recording. The clock excludes loading
+and validation. Alternate which mode goes first after warmup. Inspect raw
+samples and nearest-rank p50 and p95. Speedup divides target-only p50 by
+speculative p50, so values below one report a slowdown. Results describe
+this CPU, NumPy runtime and workload only. The tiny fixture checks the
+algorithm and can be slower with a draft. It cannot predict performance
+of larger models or GPU kernels.

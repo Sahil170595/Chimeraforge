@@ -1,0 +1,10 @@
+{
+  "source": "steps/v1",
+  "records": [
+    {"proposed": 4, "accepted": 4},
+    {"proposed": 4, "accepted": 2},
+    {"proposed": 4, "accepted": 2},
+    {"proposed": 4, "accepted": 1},
+    {"proposed": 4, "accepted": 0}
+  ]
+}
